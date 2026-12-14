@@ -2,6 +2,10 @@
 """
 Offline retrieval evaluation: synthetic ideal resumes vs semantic job search.
 
+NOTE: this is a smoke test, not the Phase 1 benchmark. "synthetic" mode is circular (the
+resume is generated from the target posting), and "title" mode only checks that a job's own
+title retrieves it. Run against a frozen snapshot (--schema eval_v1), never the live corpus.
+
 Run from repository root with project on PYTHONPATH, e.g.:
 
   docker compose exec backend python scripts/evaluate_retrieval.py
@@ -40,8 +44,9 @@ for p in (_PROJECT_ROOT, _BACKEND_ROOT):
     if p not in sys.path:
         sys.path.insert(0, p)
 
-from app.services.vector_search import get_all_job_embeddings, search_similar_jobs  # noqa: E402
-from services.kafka.enrichment import get_gemini_embedding  # noqa: E402
+from app.services.vector_search import search_similar_jobs  # noqa: E402
+from services.db.postgres import connection  # noqa: E402
+from services.embeddings.provider import get_provider  # noqa: E402
 from services.kafka.gemini_provider import gemini_provider  # noqa: E402
 
 
@@ -52,12 +57,29 @@ def _output_path() -> str:
     return os.path.join(_PROJECT_ROOT, OUTPUT_REL)
 
 
+def load_searchable_jobs(schema: str) -> List[Dict[str, Any]]:
+    """Searchable (canonical) jobs that have a vector for the active embedding model."""
+    with connection() as conn, conn.cursor() as cur:
+        cur.execute(
+            f"""SELECT j.job_uid, j.title, j.company, j.locations, j.description_text, j.skills
+                FROM {schema}.searchable_jobs j
+                JOIN {schema}.job_embeddings e ON e.job_uid = j.job_uid AND e.model_id = %s
+                ORDER BY j.job_uid""",
+            (get_provider().model_id,),
+        )
+        return [
+            {"id": r[0], "position": r[1], "company": r[2], "location": ", ".join(r[3] or []),
+             "description": r[4], "skills": r[5] or [], "summary": ""}
+            for r in cur.fetchall()
+        ]
+
+
 def sample_ground_truth_jobs(
     jobs: List[Dict[str, Any]], k: int, seed: int | None
 ) -> List[Dict[str, Any]]:
     if len(jobs) < k:
         raise ValueError(
-            f"Need at least {k} jobs with valid 768-dim embeddings; found {len(jobs)}."
+            f"Need at least {k} embedded jobs; found {len(jobs)}."
         )
     rng = random.Random(seed)
     return rng.sample(jobs, k)
@@ -128,9 +150,12 @@ def run_evaluation(
     seed: int | None = None,
     search_limit: int = 200,
     sleep_between_jobs: float = 0.0,
+    schema: str = "eval_v1",
+    query_mode: str = "title",
 ) -> Dict[str, Any]:
-    all_jobs = get_all_job_embeddings()
+    all_jobs = load_searchable_jobs(schema)
     corpus_n = len(all_jobs)
+    provider = get_provider()
     sampled = sample_ground_truth_jobs(all_jobs, sample_size, seed)
 
     per_query: List[Dict[str, Any]] = []
@@ -140,13 +165,17 @@ def run_evaluation(
 
     for i, job in enumerate(sampled):
         source_id = job["id"]
-        synthetic = generate_synthetic_ideal_resume(job)
-        query_embedding = get_gemini_embedding(synthetic)
+        if query_mode == "synthetic":
+            query_text = generate_synthetic_ideal_resume(job)
+        else:
+            query_text = job["position"]
+        query_embedding = provider.embed_query(query_text)
         results = search_similar_jobs(
             query_embedding=query_embedding,
             limit=search_limit,
-            min_similarity=0.0,
+            min_similarity=-1.0,
             filters=None,
+            schema=schema,
         )
         ranked_ids = [r["id"] for r in results]
         rank = rank_of_source(ranked_ids, source_id)
@@ -176,6 +205,9 @@ def run_evaluation(
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "num_queries": sample_size,
         "corpus_size": corpus_n,
+        "schema": schema,
+        "query_mode": query_mode,
+        "embedding_model": provider.model_id,
         "random_seed": seed,
         "metrics": {
             "hit_rate_at_1": float(np.mean(hit1_list)) if hit1_list else 0.0,
@@ -199,7 +231,8 @@ def print_summary_table(payload: Dict[str, Any]) -> None:
         f"{'Precision@3':<22} {m['precision_at_3']:12.4f}",
         f"{'Recall@5':<22} {m['recall_at_5']:12.4f}",
         "-" * 36,
-        f"Queries: {payload['num_queries']}  |  Corpus: {payload['corpus_size']} jobs",
+        f"Queries: {payload['num_queries']}  |  Corpus: {payload['corpus_size']} jobs  |  "
+        f"Schema: {payload['schema']}  |  Mode: {payload['query_mode']}",
         f"Written: {payload['generated_at']}",
         "",
     ]
@@ -221,11 +254,18 @@ def main() -> None:
         help="Extra seconds to sleep between queries (reduces burst rate limits)",
     )
     parser.add_argument("--seed", type=int, default=None, help="RNG seed for job sampling")
+    parser.add_argument("--schema", default="eval_v1", help="Frozen snapshot schema to evaluate against")
+    parser.add_argument(
+        "--query-mode",
+        choices=["title", "synthetic"],
+        default="title",
+        help="title: job title as query (no LLM); synthetic: LLM-generated resume (circular)",
+    )
     parser.add_argument(
         "--search-limit",
         type=int,
-        default=200,
-        help="Max jobs to rank per query (should cover full corpus)",
+        default=100,
+        help="Max jobs to rank per query (rank beyond this counts as a miss)",
     )
     args = parser.parse_args()
 
@@ -235,6 +275,8 @@ def main() -> None:
         seed=args.seed,
         search_limit=args.search_limit,
         sleep_between_jobs=args.sleep_between_jobs,
+        schema=args.schema,
+        query_mode=args.query_mode,
     )
 
     out_path = _output_path()

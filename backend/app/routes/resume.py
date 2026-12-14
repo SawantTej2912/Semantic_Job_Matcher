@@ -7,6 +7,7 @@ Purpose: HTTP interface for resume upload and job matching
 from fastapi import APIRouter, UploadFile, File, HTTPException
 from pydantic import BaseModel, Field
 from typing import List, Dict, Optional
+import logging
 import time
 
 from app.services.resume_service import (
@@ -17,6 +18,8 @@ from app.services.resume_service import (
 )
 from app.services.vector_search import search_similar_jobs, get_job_by_id
 
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/resume", tags=["resume"])
 
@@ -48,6 +51,9 @@ class JobMatch(BaseModel):
     skills: List[str]
     seniority: str
     summary: str
+    source: Optional[str] = None
+    workplace_type: Optional[str] = None
+    posted_at: Optional[str] = None
     similarity: float
     skill_gap: Optional[SkillGapAnalysis] = None
 
@@ -129,13 +135,6 @@ async def match_resume_to_jobs(
         profile = resume_data['profile']
         embedding = resume_data['embedding']
         
-        # Validate embedding
-        if not embedding or len(embedding) != 768:
-            raise HTTPException(
-                status_code=500,
-                detail="Failed to generate resume embedding"
-            )
-        
         # Search for matching jobs
         job_matches = search_similar_jobs(
             query_embedding=embedding,
@@ -143,29 +142,22 @@ async def match_resume_to_jobs(
             min_similarity=min_similarity
         )
         
-        # Add skill gap analysis for top matches (with throttling)
+        # Skill gap analysis for the top 3 matches in a single batched LLM call
+        gap_by_job = {}
+        if include_skill_gap and job_matches:
+            top_jobs = [get_job_by_id(job['id']) for job in job_matches[:3]]
+            try:
+                gap_by_job = analyze_skill_gap_combined(profile, [j for j in top_jobs if j])
+            except RateLimitExhaustedError as e:
+                raise HTTPException(status_code=429, detail=str(e))
+            except Exception as e:
+                logger.warning(f"Skill gap analysis failed: {e}")
+
         matches_with_gap = []
-        for i, job in enumerate(job_matches):
+        for job in job_matches:
             job_match = JobMatch(**job)
-            
-            # Add skill gap analysis for top 3 matches
-            if include_skill_gap and i < 3:
-                try:
-                    # Get full job details for skill gap analysis
-                    full_job = get_job_by_id(job['id'])
-                    if full_job:
-                        gap_analysis = analyze_skill_gap(profile, full_job)
-                        job_match.skill_gap = SkillGapAnalysis(**gap_analysis)
-                except RateLimitExhaustedError as e:
-                    # Return clear 429 error
-                    raise HTTPException(
-                        status_code=429,
-                        detail=str(e)
-                    )
-                except Exception as e:
-                    # Skip skill gap for this job if other error
-                    print(f"⚠️  Skipping skill gap for job {job['id']}: {e}")
-            
+            if job['id'] in gap_by_job:
+                job_match.skill_gap = SkillGapAnalysis(**gap_by_job[job['id']])
             matches_with_gap.append(job_match)
         
         # Calculate processing time

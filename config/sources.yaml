@@ -1,0 +1,70 @@
+# Job-board seed list. Board tokens cannot be enumerated through the public APIs, so this
+# list is curated by hand. Validate changes with:  python -m services.ingestion.probe
+#
+# Entry: a token string, or {token, company, region (lever only: global|eu)}.
+# Probed 2026-12-14: Greenhouse 30/30 valid; Lever boards that 404'd were removed;
+# Ashby boards with 0 listed jobs were kept (they may reopen).
+
+sources:
+  remoteok:
+    - {token: remoteok, company: RemoteOK}
+
+  greenhouse:
+    - {token: airbnb, company: Airbnb}
+    - {token: stripe, company: Stripe}
+    - {token: databricks, company: Databricks}
+    - {token: coinbase, company: Coinbase}
+    - {token: figma, company: Figma}
+    - {token: robinhood, company: Robinhood}
+    - {token: dropbox, company: Dropbox}
+    - {token: reddit, company: Reddit}
+    - {token: discord, company: Discord}
+    - {token: gitlab, company: GitLab}
+    - {token: cloudflare, company: Cloudflare}
+    - {token: datadog, company: Datadog}
+    - {token: elastic, company: Elastic}
+    - {token: mongodb, company: MongoDB}
+    - {token: instacart, company: Instacart}
+    - {token: lyft, company: Lyft}
+    - {token: pinterest, company: Pinterest}
+    - {token: twilio, company: Twilio}
+    - {token: okta, company: Okta}
+    - {token: duolingo, company: Duolingo}
+    - {token: affirm, company: Affirm}
+    - {token: brex, company: Brex}
+    - {token: gusto, company: Gusto}
+    - {token: asana, company: Asana}
+    - {token: samsara, company: Samsara}
+    - {token: anthropic, company: Anthropic}
+    - {token: scaleai, company: Scale AI}
+    - {token: nuro, company: Nuro}
+    - {token: waymo, company: Waymo}
+    - {token: vercel, company: Vercel}
+
+  lever:
+    - {token: palantir, company: Palantir}
+    - {token: zoox, company: Zoox}
+    - {token: veeva, company: Veeva Systems}
+    - {token: outreach, company: Outreach}
+    - {token: binance, company: Binance}
+    - {token: spotify, company: Spotify}
+    - {token: whoop, company: WHOOP}
+    - {token: shieldai, company: Shield AI}
+
+  ashby:
+    - {token: openai, company: OpenAI}
+    - {token: ramp, company: Ramp}
+    - {token: notion, company: Notion}
+    - {token: linear, company: Linear}
+    - {token: cohere, company: Cohere}
+    - {token: perplexity, company: Perplexity}
+    - {token: replit, company: Replit}
+    - {token: snowflake, company: Snowflake}
+    - {token: vanta, company: Vanta}
+    - {token: clickhouse, company: ClickHouse}
+    - {token: supabase, company: Supabase}
+    - {token: posthog, company: PostHog}
+    - {token: elevenlabs, company: ElevenLabs}
+    - {token: harvey, company: Harvey}
+    - {token: deel, company: Deel}
+    - {token: runway, company: Runway}

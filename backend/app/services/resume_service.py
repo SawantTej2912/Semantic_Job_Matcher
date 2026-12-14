@@ -20,6 +20,8 @@ project_root = os.path.abspath(os.path.join(os.path.dirname(__file__), '../../..
 if project_root not in sys.path:
     sys.path.insert(0, project_root)
 
+from services.embeddings.provider import get_provider
+from services.ingestion.skills import normalize_skill
 from services.kafka.gemini_provider import gemini_provider
 
 # Configure logging
@@ -144,27 +146,15 @@ Return ONLY valid JSON, no additional text or markdown formatting."""
 
 def create_resume_embedding(resume_text: str, profile: Dict = None) -> List[float]:
     """
-    Create a 768-dimensional embedding for the resume.
-    Uses key rotation on rate limits.
-    
+    Embed the resume with the same local model that embedded the job corpus.
+
     Args:
         resume_text: Raw resume text
         profile: Optional professional profile (if already extracted)
-        
+
     Returns:
-        768-dimensional embedding vector
-        
-    Raises:
-        RateLimitExhaustedError: If all keys are exhausted
+        Normalized embedding vector (dimension depends on EMBEDDING_MODEL)
     """
-    if not gemini_provider:
-        # Fallback
-        import hashlib
-        import random
-        hash_value = int(hashlib.md5(resume_text.encode()).hexdigest(), 16)
-        random.seed(hash_value)
-        return [random.random() for _ in range(768)]
-    
     # Combine resume text with profile for better embedding
     if profile:
         enriched_text = f"""
@@ -185,13 +175,8 @@ Full Resume:
 """
     else:
         enriched_text = resume_text
-    
-    try:
-        return gemini_provider.embed_content(enriched_text)
-    except Exception as e:
-        if "exhausted" in str(e).lower():
-            raise RateLimitExhaustedError(str(e))
-        raise
+
+    return get_provider().embed_query(enriched_text)
 
 
 def analyze_skill_gap_combined(resume_profile: Dict, jobs: List[Dict]) -> Dict[str, Dict]:
@@ -281,8 +266,8 @@ Return a JSON array with one object per job. Return ONLY valid JSON, no addition
         # Fallback to simple comparison
         result = {}
         for job in jobs:
-            resume_skills_set = set(s.lower() for s in resume_skills)
-            job_skills_set = set(s.lower() for s in job.get('skills', []))
+            resume_skills_set = set(normalize_skill(s) for s in resume_skills)
+            job_skills_set = set(normalize_skill(s) for s in job.get('skills', []))
             
             missing = list(job_skills_set - resume_skills_set)[:3]
             matching = list(job_skills_set.intersection(resume_skills_set))
@@ -326,7 +311,7 @@ def process_resume(pdf_bytes: bytes) -> Dict[str, any]:
     logger.info("📝 Extracting professional profile...")
     profile = create_professional_profile(resume_text)
     
-    # Step 3: Create embedding (with automatic throttling from provider)
+    # Step 3: Create embedding (local model, same one used for the job corpus)
     logger.info("🧮 Generating resume embedding...")
     embedding = create_resume_embedding(resume_text, profile)
     
@@ -359,8 +344,8 @@ def analyze_skill_gap(resume_profile: Dict, job: Dict) -> Dict[str, any]:
         return result[job_id]
     
     # Fallback to simple comparison
-    resume_skills_set = set(s.lower() for s in resume_profile.get('skills', []))
-    job_skills_set = set(s.lower() for s in job.get('skills', []))
+    resume_skills_set = set(normalize_skill(s) for s in resume_profile.get('skills', []))
+    job_skills_set = set(normalize_skill(s) for s in job.get('skills', []))
     
     missing = list(job_skills_set - resume_skills_set)[:3]
     matching = list(job_skills_set.intersection(resume_skills_set))

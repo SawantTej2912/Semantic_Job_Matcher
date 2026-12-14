@@ -20,11 +20,13 @@ from app.models.search import (
     SimilarJobsResponse
 )
 from app.services.vector_search import (
+    EmptyIndexError,
+    corpus_stats,
     search_similar_jobs,
     find_similar_to_job,
     get_job_by_id
 )
-from services.kafka.enrichment import get_gemini_embedding
+from services.embeddings.provider import get_provider
 
 
 router = APIRouter(prefix="/api/search", tags=["search"])
@@ -45,15 +47,8 @@ async def semantic_search(query: SearchQuery):
     start_time = time.time()
     
     try:
-        # Convert query to embedding using Gemini
-        query_embedding = get_gemini_embedding(query.query)
-        
-        # Check if embedding is valid
-        if not query_embedding or len(query_embedding) != 768:
-            raise HTTPException(
-                status_code=500,
-                detail="Failed to generate query embedding"
-            )
+        # Embed the query with the same model that embedded the corpus
+        query_embedding = get_provider().embed_query(query.query)
         
         # Prepare filters
         filters = {}
@@ -61,6 +56,8 @@ async def semantic_search(query: SearchQuery):
             filters['seniority'] = query.seniority
         if query.skills:
             filters['skills'] = query.skills
+        if query.workplace_type:
+            filters['workplace_type'] = query.workplace_type
         
         # Search for similar jobs
         results = search_similar_jobs(
@@ -80,6 +77,8 @@ async def semantic_search(query: SearchQuery):
             processing_time_ms=round(processing_time, 2)
         )
         
+    except EmptyIndexError as e:
+        raise HTTPException(status_code=503, detail=str(e))
     except Exception as e:
         raise HTTPException(
             status_code=500,
@@ -138,10 +137,6 @@ async def get_job(job_id: str):
                 detail=f"Job with ID '{job_id}' not found"
             )
         
-        # Remove embedding from response (too large)
-        if 'embedding' in job:
-            del job['embedding']
-        
         return job
         
     except HTTPException:
@@ -156,37 +151,10 @@ async def get_job(job_id: str):
 @router.get("/stats")
 async def get_search_stats():
     """
-    Get statistics about the search index.
-    
-    Returns information about available jobs and embeddings.
+    Get statistics about the search index (searchable jobs, embedding coverage, distributions).
     """
     try:
-        from app.services.vector_search import get_all_job_embeddings
-        
-        jobs = get_all_job_embeddings()
-        
-        # Calculate statistics
-        seniority_counts = {}
-        total_skills = set()
-        
-        for job in jobs:
-            # Count seniority levels
-            seniority = job.get('seniority', 'Unknown')
-            seniority_counts[seniority] = seniority_counts.get(seniority, 0) + 1
-            
-            # Collect unique skills
-            for skill in job.get('skills', []):
-                total_skills.add(skill.lower())
-        
-        return {
-            "total_jobs": len(jobs),
-            "jobs_with_embeddings": len(jobs),
-            "embedding_dimension": 768,
-            "seniority_distribution": seniority_counts,
-            "unique_skills": len(total_skills),
-            "top_skills": sorted(list(total_skills))[:20]
-        }
-        
+        return corpus_stats()
     except Exception as e:
         raise HTTPException(
             status_code=500,

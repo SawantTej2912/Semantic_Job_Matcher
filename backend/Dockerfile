@@ -1,7 +1,9 @@
-
 FROM python:3.11-slim
 
 WORKDIR /app/backend
+
+# CPU-only PyTorch (Docker on macOS has no GPU access); keeps the image far smaller than CUDA builds
+RUN pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cpu
 
 # Copy requirements from backend directory
 COPY backend/requirements.txt .

@@ -35,6 +35,13 @@ app.include_router(search.router)  # Search endpoints at /api/search
 app.include_router(resume.router)  # Resume endpoints at /api/resume
 app.include_router(evaluation.router)  # Offline retrieval metrics at /api/evaluation
 
+@app.on_event("startup")
+def run_migrations():
+    from services.db.migrate import apply_migrations, wait_for_postgres
+    wait_for_postgres()
+    apply_migrations()
+
+
 @app.get("/")
 async def health_check():
     """
