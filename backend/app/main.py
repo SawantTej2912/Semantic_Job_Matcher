@@ -40,6 +40,9 @@ def run_migrations():
     from services.db.migrate import apply_migrations, wait_for_postgres
     wait_for_postgres()
     apply_migrations()
+    # Load the embedding model now so the first search doesn't pay the cold start.
+    from services.embeddings.provider import get_provider
+    get_provider()
 
 
 @app.get("/")

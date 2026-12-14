@@ -66,6 +66,13 @@ def test_extract_skills_avoids_r_and_c_false_positives():
     assert extract_skills('Our R&D team works with C-level execs.') == []
 
 
+def test_generic_words_are_not_skills():
+    text = 'Join our networking events. Keep documentation up to date. Build distributed systems.'
+    skills = extract_skills(text)
+    assert 'Networking' not in skills and 'Technical Writing' not in skills
+    assert 'Distributed Systems' in skills and 'Microservices' not in skills
+
+
 def test_normalize_skill():
     assert normalize_skill('k8s') == 'Kubernetes'
     assert normalize_skill('postgres') == 'PostgreSQL'

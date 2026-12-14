@@ -91,8 +91,9 @@ SKILLS: Dict[str, List[str]] = {
     'Prometheus': ['prometheus'],
     'Grafana': ['grafana'],
     'Datadog': ['datadog'],
-    'Networking': ['tcp/ip', 'networking', 'dns', 'bgp'],
-    'Microservices': ['microservices', 'microservice', 'distributed systems'],
+    'Networking': ['tcp/ip', 'bgp', 'network engineering', 'network protocols'],
+    'Microservices': ['microservices', 'microservice'],
+    'Distributed Systems': ['distributed systems', 'distributed computing'],
     # ML / AI
     'Machine Learning': ['machine learning', 'ml'],
     'Deep Learning': ['deep learning', 'neural networks'],
@@ -134,7 +135,7 @@ SKILLS: Dict[str, List[str]] = {
     'Financial Modeling': ['financial modeling', 'financial modelling'],
     'Accounting': ['accounting', 'gaap', 'ifrs'],
     'SEO': ['seo', 'search engine optimization'],
-    'Technical Writing': ['technical writing', 'documentation'],
+    'Technical Writing': ['technical writing', 'technical writer', 'api documentation'],
 }
 
 # Short or ambiguous names that are also ordinary words: matched case-sensitively only.

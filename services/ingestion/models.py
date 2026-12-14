@@ -9,7 +9,7 @@ from typing import Any, Dict, List, Optional
 from pydantic import BaseModel, Field
 
 # Bump when normalization logic changes; raw_postings allows re-normalizing without re-fetching.
-NORMALIZATION_VERSION = 1
+NORMALIZATION_VERSION = 2  # v2: tightened skill lexicon (documentation/networking aliases)
 
 WORKPLACE_TYPES = ('remote', 'hybrid', 'onsite', 'unknown')
 
