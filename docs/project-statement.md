@@ -438,9 +438,8 @@ docker exec kafka kafka-topics --list --bootstrap-server localhost:9092
 ## 📚 Documentation
 
 - **`README.md`**: Project overview and setup instructions
-- **`KAFKA_GUIDE.md`**: Kafka troubleshooting and monitoring
-- **`WEEK3_IMPLEMENTATION.md`**: Weekly implementation notes
-- **`PROJECT_STATEMENT.md`**: This comprehensive plan (you are here!)
+- **`docs/guides/kafka.md`**: Kafka troubleshooting and monitoring
+- **`docs/project-statement.md`**: This comprehensive plan (you are here!)
 
 ---
 

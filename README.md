@@ -347,11 +347,29 @@ Semantic_Job_Matcher/
 │       ├── connection.py         # Redis client
 │       └── redis_cache.py        # Caching wrapper
 │
+├── docs/                         # Design, reports, and how-to guides
 ├── docker-compose.yml            # Service orchestration
 ├── .env.example                  # Environment template
 ├── .gitignore                    # Git ignore rules
+├── update.md                     # Current plan & progress log
 └── README.md                     # This file
 ```
+
+### Documentation
+
+| Doc | Purpose |
+|-----|---------|
+| [`update.md`](update.md) | Current upgrade plan, decisions, and progress log |
+| [`docs/rag-upgrade-design.md`](docs/rag-upgrade-design.md) | Target RAG architecture (metrics in it are hypothetical until measured) |
+| [`docs/project-report.md`](docs/project-report.md) / [`.pdf`](docs/project-report.pdf) | Original project report |
+| [`docs/project-statement.md`](docs/project-statement.md) | Original project statement |
+| [`docs/guides/kafka.md`](docs/guides/kafka.md) | Kafka pipeline reference & troubleshooting |
+| [`docs/guides/search-api.md`](docs/guides/search-api.md) | Semantic search API |
+| [`docs/guides/backfill.md`](docs/guides/backfill.md) | Re-enriching existing jobs (`backfill_enrichment.py`) |
+| [`docs/guides/debug-consumer.md`](docs/guides/debug-consumer.md) | Debugging enrichment on a single Kafka message |
+| [`docs/guides/pipeline-diagnostics.md`](docs/guides/pipeline-diagnostics.md) | `test_pipeline.py` diagnostics |
+| [`docs/guides/embeddings.md`](docs/guides/embeddings.md) | Inspecting/exporting stored embeddings |
+| [`docs/guides/evaluation.md`](docs/guides/evaluation.md) | Running the retrieval evaluation |
 
 ---
 

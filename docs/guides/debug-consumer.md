@@ -157,3 +157,13 @@ You can customize the script behavior with environment variables:
 - It processes **only ONE message** and then exits
 - Processing times are displayed to help you understand performance
 - The script works with or without Gemini API key (falls back to placeholder functions)
+
+## Helper script
+
+`run_debug.sh` wraps `debug_consumer.py`: it checks that `GEMINI_API_KEY` is set and, if not, asks
+whether to continue with the placeholder (keyword/hash-based) enrichment.
+
+```bash
+export GEMINI_API_KEY="your-key-here"
+./run_debug.sh
+```

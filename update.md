@@ -1,0 +1,196 @@
+# update.md — Working Status & Plan
+
+> Purpose: resume work exactly where we left off. Update this file at the end of every session/step.
+> Last updated: 2026-12-14
+
+## 1. Where we are right now
+- **Phase:** Plan revised (this file). **Phase 0 is under discussion — not implemented yet.**
+- **Done this session:** repo doc cleanup (see §9); ATS API feasibility probe (see §5.2).
+- **Next immediate step:** agree on the Phase 0 open questions in §6.3, then implement Phase 0 in the order of §6.2.
+- **User action pending:** revoke the Gemini key that was committed in `5e1de80` (it was in three deleted docs).
+  Git history is **not** rewritten — discuss before doing that.
+
+## 2. Ground rules (agreed)
+- **Evaluation-first:** reliable baseline → one retrieval change at a time → measure each change's contribution.
+- **Live corpus ≠ evaluation corpus.** Eval runs against a frozen, versioned snapshot; live ingestion never mutates it.
+- **All metrics are hypothetical until measured.** The numbers in `docs/rag-upgrade-design.md`
+  (e.g. "Recall@10 0.76 → 0.91", "10K+ postings", "35K+ chunks") are illustrative targets, not results.
+  Nothing goes on a resume until it has been measured on our own benchmark.
+- **Runs on a MacBook Air M4, 16 GB RAM.** Prefer in-process / single-container tools; avoid services that need
+  their own cluster. Docker on macOS has **no GPU (Metal/MPS) access** — GPU work runs natively on the host.
+- **Proportionate complexity:** add security, PII handling, skill normalization, routing only where they buy something measurable.
+- The design doc is a direction, not a spec.
+
+## 3. Current system (verified against code, 2026-12-14)
+- **Ingestion:** RemoteOK only (`services/kafka/job_scraper.py`) — the API returns just the ~100 most recent jobs.
+  Producer → Kafka `jobs_raw` → consumer → Gemini enrichment (skills/seniority/summary, `gemini-2.5-flash-lite`)
+  + Gemini embedding (`gemini-embedding-001`, 768d) per job → Postgres `jobs_enriched` + Redis job cache.
+- **Storage:** embeddings stored as **JSON text**, not pgvector. `id` = RemoteOK id (would collide across sources).
+  Upsert overwrites `created_at = NOW()`, so posting age/freshness is lost.
+- **Retrieval:** `vector_search.py` loads every row and computes cosine in NumPy (full scan in Python);
+  one vector per job from raw (often HTML) `position + description`; filters applied in Python.
+- **Resume flow:** first 3 PDF pages → Gemini profile JSON → one embedding → top-k → skill gap for top 3.
+  `/api/resume/match` calls `analyze_skill_gap` once per job (3 LLM calls); the batched
+  `analyze_skill_gap_combined` exists but is unused on that path. No citations/grounding.
+- **Evaluation:** `backend/scripts/evaluate_retrieval.py` — synthetic resume generated *from* the target JD
+  (circular), Hit@1/P@3/R@5. Only run (2026-03-26): 1 query, corpus 96, empty results, all metrics 0.0. Root cause
+  not yet diagnosed (Docker was down, DB not inspected).
+- **Known correctness bugs:**
+  - Random-vector fallbacks silently written as embeddings: `services/kafka/enrichment.py` (`generate_embedding_placeholder`)
+    and `backend/app/services/resume_service.py` (hash-seeded random vector). These poison the index and any eval.
+  - Possible **mixed embedding spaces** in the DB: older docs describe `text-embedding-004`; code now uses
+    `gemini-embedding-001`; plus placeholder vectors. Must audit before trusting any number.
+  - LLM JSON parse failures fall back to keyword heuristics silently.
+- **Not present:** tracing, token/cost accounting, LLM cache, auth/rate limiting/upload limits, PII handling,
+  prompt-injection defenses, tests beyond ad-hoc root scripts.
+
+## 4. Critique of the original design doc → revised decisions
+| Design doc says | Revised decision | Why |
+|---|---|---|
+| Per-job Gemini enrichment (skills/seniority/summary) at ingest | **Remove the LLM from the ingest hot path.** Deterministic seniority (title rules) + skill extraction via a curated alias lexicon; summaries generated lazily at display time and cached | Free tier allows ~tens of generate calls/day; 5–10K jobs × 1 call is infeasible and unnecessary for retrieval |
+| Gemini embeddings | **Local embeddings** (default candidate `BAAI/bge-base-en-v1.5`, 768d) via sentence-transformers; Gemini kept as an optional provider | Quota-free, reproducible, and a fixed model version keeps the corpus consistent |
+| ParadeDB `pg_search` for BM25 | **Decide in Phase 2 by measurement.** Start with in-process BM25 (`bm25s`) over ~10K jobs / ~50K chunks; Postgres FTS as an alternative | One fewer extension/image; at this scale in-memory BM25 is fast and is real BM25 |
+| OTel + Prometheus + Grafana + k6 | **LLM tracing first** with a lightweight local tool (Arize Phoenix, single container, OTel-native); structured logs + request IDs; k6 optional at the end | A Grafana stack is heavy on 16 GB and answers questions a single-user app doesn't have. Langfuse v3 self-host needs ClickHouse/MinIO; Langfuse Cloud would receive resume PII |
+| Controlled failure injection | Drop; replace with tests for the specific failure paths (quota exhausted, bad JSON, source 4xx/5xx) | Low value for a single-user system |
+| Multi-query per resume, cross-encoder rerank | Keep as Phase 2 **ablations**; rerank top 30–50 with `bge-reranker-base`, measure latency on M4 | Only keep what moves the metrics |
+| Grounded generation with `chunk_id` citations | Keep — main differentiator. Citation verification doubles as a hallucination/injection check | |
+| Kaggle postings to scale corpus | **Replaced by Greenhouse + Lever + Ashby public APIs** | Fresh, structured, ~12K postings reachable (§5.2) |
+| Eval resumes generated from target JDs | Independent resumes: personas generated from an occupation list (not from any JD) and/or anonymized public resume datasets (check license); graded 0–3 labels via pooling | Removes the circularity that favors lexical overlap |
+
+## 5. Multi-source ingestion (new major addition)
+
+### 5.1 Sources and API details (verified 2026-12-14)
+| Source | Endpoint (GET, no auth) | Notes |
+|---|---|---|
+| RemoteOK (keep) | `https://remoteok.com/api` | ~100 latest jobs only; element 0 is a legal notice; ToS asks for attribution/link back |
+| Greenhouse | `https://boards-api.greenhouse.io/v1/boards/{token}/jobs?content=true` | Full content in one call. `content` is **HTML-escaped HTML** (unescape, then strip). Has `first_published`, `updated_at`, `location.name`, `departments`, `offices`, `company_name`, `language` (some non-English) |
+| Lever | `https://api.lever.co/v0/postings/{site}?mode=json` (`skip`/`limit` to paginate; EU: `api.eu.lever.co`) | `descriptionPlain`, `lists[]` = **pre-sectioned** content ("What We Require"…), `categories{team,location,commitment,allLocations}`, `workplaceType`, `createdAt` (epoch ms). Many companies have left Lever (6/14 probed boards 404) |
+| Ashby | `https://api.ashbyhq.com/posting-api/job-board/{name}?includeCompensation=true` | **Returns 403 without a real User-Agent header.** `descriptionPlain/Html`, `isListed`, `isRemote`, `workplaceType`, `employmentType`, `secondaryLocations`, `publishedAt`, structured `compensation` (693/899 OpenAI jobs). Large payloads (OpenAI ≈ 15 MB) |
+
+Board tokens can't be enumerated through these APIs → maintain a curated, versioned seed list (`config/sources.yaml`),
+validated by a probe command.
+
+### 5.2 Feasibility probe (2026-12-14, counts only)
+- 54 boards → ~12.2K raw postings: Greenhouse 30 boards / 7,857; Ashby 16 / 2,761; Lever 8 valid / 1,457; RemoteOK 100.
+- Per-company cap 150 / 250 / 400 → ~5.9K / ~8.1K / ~10.0K raw. **Target 5–10K is feasible** with cap ≈250
+  (estimate ~6–7K after dedup — to be measured).
+- Duplicates are real: Lever/Palantir 26% exact-duplicate descriptions, 47% repeated titles; Greenhouse/Airbnb 0% exact
+  but 14% repeated titles (same role, different city text). → near-duplicate detection is required, not just hashing.
+- Skew risk: seed list is tech-company heavy → many SWE/ML/GTM roles. Cap per company, track job-family mix,
+  add some non-tech boards (healthcare, finance, retail) for diversity.
+
+### 5.3 Pipeline design
+```
+config/sources.yaml ─► Fetcher (per-source adapter, shared HTTP client: UA, timeout, retry/backoff, ~1 req/s/host)
+   ─► raw_postings (JSONB payload + hash; allows re-normalizing without re-fetching)
+   ─► Normalizer → canonical JobPosting (pydantic, normalization_version)
+   ─► Kafka jobs_raw (key = job_uid)        [or --direct mode for bulk backfill]
+   ─► Consumer: dedup → upsert jobs → freshness update → embed if content_hash changed
+```
+- **Adapter interface:** `fetch_board(token) -> list[raw]`, `normalize(raw) -> JobPosting`. One module per source;
+  recorded JSON fixtures per source for pytest.
+- **Canonical JobPosting:** `job_uid` (`{source}:{board}:{source_job_id}`), source, board, company, title,
+  department/team, employment_type, workplace_type, locations (raw + parsed country/city/is_remote),
+  description_text (+ html), `sections` (Lever lists / parsed headings — stored now, used in Phase 2),
+  compensation (min/max/currency/interval/raw, optional), apply_url, source_posted_at, source_updated_at,
+  language, content_hash.
+- **Dedup (3 levels):**
+  1. Identity: `job_uid` upsert (same posting re-fetched).
+  2. Exact content: normalized description hash within a company.
+  3. Near-duplicate: MinHash/LSH (`datasketch`) on description shingles with location tokens removed, within a company,
+     threshold to be tuned (~0.9). Duplicates share a `dup_group_id`; one canonical posting is indexed, the others
+     keep their locations as attributes. **Eval relevance is labeled at the group level** so clones don't distort metrics.
+- **Freshness:** `first_seen_at`, `last_seen_at`, `source_posted_at`, `source_updated_at`, `closed_at`, `is_active`.
+  A board fetch returns the full board, so a posting missing from 2 consecutive successful fetches is marked closed
+  (a failed fetch never closes anything). Re-embed only when `content_hash` changes. `ingestion_runs` records each
+  board fetch (status, counts new/updated/unchanged/closed, duration, error).
+- **Filters at normalization:** English only (Greenhouse `language` + lightweight detection), Ashby `isListed`,
+  minimum description length.
+
+## 6. Phase 0 — Foundation (PROPOSED, discuss before implementing)
+
+### 6.1 Goal and exit criteria
+Get a clean, consistent, multi-source corpus with native vector search, so the Phase 1 baseline is trustworthy.
+Exit criteria (all measurable):
+- ≥5K active, deduplicated, English postings from ≥3 ATS sources + RemoteOK.
+- 100% of indexed jobs embedded by **one declared model** (recorded per row); 0 placeholder/random vectors;
+  query embedding refuses to run if model ≠ index model.
+- Search runs in SQL via pgvector; old Python full-scan and JSON-text embeddings removed.
+- Frozen corpus snapshot `v1` exists (manifest: sources, fetch time, normalization version, embedding model, counts).
+- Smoke eval runs end-to-end without errors (a pipeline check, not a quality claim).
+- pytest covers adapters, normalization, dedup, freshness transitions.
+
+### 6.2 Proposed work order
+1. **Audit current DB:** embedding dims/norms, placeholder vectors, NaNs, which model produced what; reproduce the
+   0.0 eval to know the root cause. (Then the 96-job corpus is discarded and rebuilt.)
+2. **Infra:** `postgres` image → `pgvector/pgvector:pg15`; plain numbered SQL migrations (`migrations/*.sql` +
+   `schema_migrations` table) instead of `CREATE TABLE IF NOT EXISTS` in code.
+3. **Schema:** `raw_postings`, `jobs`, `job_embeddings (job_uid, model_id, embedding vector(768), text_hash)`
+   — keying by model allows comparing models side by side — and `ingestion_runs`. Keep `jobs_enriched` until cutover, then drop.
+4. **Ingestion package:** shared HTTP client, 4 adapters, normalizer, dedup, freshness; seed list; probe command.
+   Kafka producer becomes the multi-source fetcher; consumer does dedup/upsert/embed. `--direct` mode for backfill.
+5. **Embeddings:** `EmbeddingProvider` interface; local sentence-transformers provider (MPS on host, CPU in Docker);
+   correct query/document prefixes for the chosen model; L2-normalized vectors; fail loudly (no fallbacks).
+6. **Retrieval cutover:** pgvector cosine (`<=>`) in SQL, filters in SQL, exact search for now (HNSW only if latency
+   requires it; eval always uses exact search so ANN recall doesn't confound results).
+7. **Enrichment consolidation:** delete `enrichment_backup.py` and `enrichment_rate_limited.py`; deterministic
+   seniority + lexicon skill extraction (seed alias dictionary, e.g. `k8s→Kubernetes`, `postgres→PostgreSQL`).
+   Also fix: resume path uses `analyze_skill_gap_combined` (3 calls → 1); JSON failures are logged/flagged.
+8. **Snapshot tooling:** `snapshot create v1` copies active canonical jobs + embeddings into an `eval_v1` Postgres
+   schema (same SQL code path, different schema) and writes a manifest. Raw snapshot data stays out of the public repo.
+9. **Repo hygiene:** move root ad-hoc scripts (`test_*.py`, `debug_consumer.py`, `send_test_job.py`, …) to `scripts/`
+   or turn them into pytest; pytest skeleton.
+
+### 6.3 Open questions for the Phase 0 discussion
+1. **Kafka:** keep it (and move to single-node KRaft to drop ZooKeeper, saving ~0.5–1 GB) — or simplify to a batch
+   job? Recommendation: keep + KRaft; it's an existing strength and handles incremental updates cleanly.
+2. **Embedding model:** `bge-base-en-v1.5` (768d) vs `bge-small-en-v1.5` (384d, faster) vs keep Gemini.
+   Recommendation: bge-base as default; small-vs-base becomes the first Phase 1 ablation.
+3. **Per-company cap** (proposed 250) and whether to add non-tech boards now.
+4. **Drop LLM summaries at ingest** (lazy + cached at display)? Recommendation: yes.
+5. Discard the current 96-job corpus and rebuild from scratch? Recommendation: yes, after the audit.
+
+## 7. Later phases (revised)
+- **Phase 1 — Eval harness + baseline:** labeled dataset on snapshot `v1` (independent resumes; graded 0–3 labels at
+  dup-group level; pooled candidates; LLM pre-label with a **different model than the generator** + ~20% human audit
+  with agreement stats); Recall@10, NDCG@10, MRR with paired bootstrap CIs; dense baseline numbers; LLM response cache
+  (keyed by hash of model+prompt+params) introduced here, where LLM labeling begins; Phoenix tracing on LLM calls.
+- **Phase 2 — Retrieval upgrades, one at a time with ablations:** section chunking → BM25 → RRF → reranker →
+  multi-query; define chunk→job aggregation (max vs section-weighted) and benchmark it; hard metadata filters
+  (location/remote/seniority) from normalized fields.
+- **Phase 3 — Structured profiles + grounded generation:** JSON output with `chunk_id` + span citations, machine-verified;
+  groundedness, citation accuracy, completeness, hallucination rate; skill normalization upgraded (alias lexicon →
+  ESCO/O*NET mapping only if gap-analysis eval shows it helps); task-based model routing.
+- **Phase 4 — Reliability & polish:** failure-path tests, CI eval regression gate, latency budget per stage,
+  optional k6 run, docs/report with measured numbers only.
+
+## 8. Cross-cutting concerns (where they add value)
+- **Prompt injection:** attack surfaces are user-uploaded resumes and third-party job text fed to the LLM. Impact is
+  bounded (no tools/actions, output only shown to the uploader), so: delimit untrusted text and instruct the model to
+  treat it as data, enforce JSON schemas (Gemini `response_schema` + pydantic), verify citations against source spans,
+  and include a few injection cases in the generation eval. No separate classifier service.
+- **PII:** don't persist uploaded resumes by default; redact email/phone/URLs/address (and the header name line) before
+  LLM calls and tracing; eval resumes are synthetic or anonymized; never commit `.env` or keys (one leak already happened).
+- **Skill normalization:** alias lexicon in Phase 0 (needed for deterministic extraction anyway), used in filters and
+  gap analysis; ESCO/O*NET only if measured to help.
+- **Model routing:** a config map `task → model` (extraction: flash-lite; gap analysis/explanations: stronger model;
+  judge/labeler: different family from generator; local fallback when quota is exhausted). No gateway service unless
+  a second provider is actually added (then consider LiteLLM).
+- **Cost:** track tokens/calls per request via tracing; cache LLM calls; keep the LLM off the ingest path.
+
+## 9. Repo cleanup done (2026-12-14, uncommitted)
+- Root markdown: 32 → 2 (`README.md`, `update.md`). README has a Documentation index.
+- Moved to `docs/`: `rag-upgrade-design.md` (was Career_Intelligence_RAG_Full_Project_Documentation.md),
+  `project-report.md/.pdf`, `project-statement.md`.
+- Moved to `docs/guides/`: kafka, search-api, backfill, debug-consumer (+ `run_debug.sh` notes),
+  pipeline-diagnostics, embeddings, evaluation (was Setup.md; machine-specific path fixed).
+- Deleted 20 obsolete session logs/changelogs (rate-limit docs described three contradictory retry schemes that no
+  longer match the code; Gemini docs referenced retired models). Three of them contained the leaked API key.
+  All recoverable from commit `5e1de80`.
+- Code changes from the earlier eval work (backend/frontend/docker-compose/gemini_provider) untouched.
+
+## 10. Progress log
+| Date | What was done | Next |
+|------|---------------|------|
+| 2026-11-11 | Reviewed project state; discussed upgrade plan & gave feedback; created this file | User picks first phase + answers LLM budget |
+| 2026-12-14 | Gap analysis vs LLMOps flow; doc cleanup; found + reported leaked key; probed Greenhouse/Lever/Ashby APIs (~12K postings reachable); revised plan (multi-source ingestion, pgvector + embedding consistency in Phase 0, eval/live separation) | Discuss §6.3, then implement Phase 0 |

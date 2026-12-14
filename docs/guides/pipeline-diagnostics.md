@@ -233,5 +233,5 @@ fi
 
 - `docker-compose.yml`: Service orchestration
 - `start_pipeline.sh`: Automated pipeline startup
-- `KAFKA_GUIDE.md`: Kafka troubleshooting
-- `PROJECT_STATEMENT.md`: Full project documentation
+- `docs/guides/kafka.md`: Kafka troubleshooting
+- `docs/project-statement.md`: Original project statement
