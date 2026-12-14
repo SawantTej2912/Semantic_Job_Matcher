@@ -7,6 +7,7 @@ This module provides a robust Gemini API client that:
 - Implements smart throttling between calls
 """
 import os
+import re
 import time
 import logging
 from typing import List, Optional
@@ -94,6 +95,20 @@ class GeminiProvider:
                 "RESOURCE_EXHAUSTED" in error_str or 
                 "quota" in error_str.lower() or
                 "rate limit" in error_str.lower())
+
+    @staticmethod
+    def _parse_retry_delay_seconds(error: Exception) -> Optional[float]:
+        """Parse 'Please retry in 18.16s' from Google API error text."""
+        m = re.search(r"retry in ([\d.]+)\s*s", str(error), re.IGNORECASE)
+        if m:
+            return float(m.group(1))
+        return None
+
+    @staticmethod
+    def _is_daily_quota_exhausted(error: Exception) -> bool:
+        """True when free-tier *daily* generate/embed quota is hit (rotation will not help)."""
+        s = str(error).lower().replace("_", "").replace("-", "")
+        return "perday" in s or "requestsperday" in s
     
     def get_current_client(self) -> genai.Client:
         """Get the current active Gemini client."""
@@ -122,43 +137,68 @@ class GeminiProvider:
         Raises:
             Exception: If all keys are exhausted or other error occurs
         """
-        # Apply throttling
-        self._wait_for_throttle()
-        
-        max_retries = len(self.clients)
-        
-        for attempt in range(max_retries):
-            try:
-                client = self.get_current_client()
-                
-                response = client.models.generate_content(
-                    model='models/gemini-2.5-flash-lite',  # Lighter model with 30 RPM
-                    contents=prompt,
-                    config=types.GenerateContentConfig(
-                        temperature=temperature,
-                        max_output_tokens=max_output_tokens,
+        # Free tier: daily caps are per Google Cloud *project*; extra API keys usually share the same quota.
+        outer_cycles = 12
+        last_rate_error: Optional[Exception] = None
+
+        for cycle in range(outer_cycles):
+            self._wait_for_throttle()
+            n = len(self.clients)
+
+            for attempt in range(n):
+                try:
+                    client = self.get_current_client()
+
+                    response = client.models.generate_content(
+                        model='models/gemini-2.5-flash-lite',
+                        contents=prompt,
+                        config=types.GenerateContentConfig(
+                            temperature=temperature,
+                            max_output_tokens=max_output_tokens,
+                        ),
                     )
-                )
-                
-                return response.text.strip()
-                
-            except Exception as e:
-                if self._is_rate_limit_error(e):
-                    logger.warning(f"⚠️  Rate limit hit on key #{self.current_key_index+1}: {e}")
-                    
-                    if attempt < max_retries - 1:
+
+                    return response.text.strip()
+
+                except Exception as e:
+                    last_rate_error = e
+                    if not self._is_rate_limit_error(e):
+                        raise
+
+                    logger.warning(
+                        f"⚠️  Rate limit hit on key #{self.current_key_index+1}: {e}"
+                    )
+
+                    if attempt < n - 1:
                         if self._rotate_key():
-                            logger.info(f"🔄 Retrying with next key...")
+                            logger.info("🔄 Retrying with next key...")
                             continue
-                        else:
-                            raise Exception("All API keys exhausted. Please wait 60 seconds.")
-                    else:
-                        raise Exception("All API keys exhausted. Please wait 60 seconds.")
-                else:
-                    # Non-rate-limit error, re-raise
-                    raise
-        
-        raise Exception("All API keys exhausted. Please wait 60 seconds.")
+
+                    # All keys in this cycle hit rate limits. If it's a *daily* cap, only raise
+                    # after every key was tried (keys may belong to different GCP projects).
+                    if self._is_daily_quota_exhausted(e):
+                        raise RuntimeError(
+                            "Gemini free-tier daily quota for generate_content "
+                            "(models/gemini-2.5-flash-lite) appears exhausted for every key tried. "
+                            "If all keys are the same Google Cloud project, extra keys do not add "
+                            "quota. Wait for reset, enable billing, or reduce usage. "
+                        ) from e
+
+                    # Short-term limits: backoff using server hint, then retry from first key.
+                    delay = self._parse_retry_delay_seconds(e) or 25.0
+                    logger.warning(
+                        f"⏳ All keys rate-limited; sleeping {delay:.1f}s "
+                        f"(cycle {cycle + 1}/{outer_cycles})..."
+                    )
+                    time.sleep(delay)
+                    self.current_key_index = min(self.clients.keys())
+                    break
+
+        raise RuntimeError(
+            "Gemini generate_content failed after retries (rate limits). "
+            "Wait and retry, or reduce API usage. Last error: "
+            + (str(last_rate_error) if last_rate_error else "unknown")
+        )
     
     def embed_content(self, text: str) -> List[float]:
         """
@@ -173,39 +213,60 @@ class GeminiProvider:
         Raises:
             Exception: If all keys are exhausted or other error occurs
         """
-        # Apply throttling
-        self._wait_for_throttle()
-        
-        max_retries = len(self.clients)
-        
-        for attempt in range(max_retries):
-            try:
-                client = self.get_current_client()
-                
-                result = client.models.embed_content(
-                    model='text-embedding-004',
-                    contents=text
-                )
-                
-                return list(result.embeddings[0].values)
-                
-            except Exception as e:
-                if self._is_rate_limit_error(e):
-                    logger.warning(f"⚠️  Rate limit hit on embedding with key #{self.current_key_index+1}: {e}")
-                    
-                    if attempt < max_retries - 1:
+        outer_cycles = 12
+        last_rate_error: Optional[Exception] = None
+
+        for cycle in range(outer_cycles):
+            self._wait_for_throttle()
+            n = len(self.clients)
+
+            for attempt in range(n):
+                try:
+                    client = self.get_current_client()
+
+                    # Gemini API: use current embedding model (text-embedding-004 is not valid on v1beta).
+                    result = client.models.embed_content(
+                        model='gemini-embedding-001',
+                        contents=text,
+                        config=types.EmbedContentConfig(output_dimensionality=768),
+                    )
+
+                    return list(result.embeddings[0].values)
+
+                except Exception as e:
+                    last_rate_error = e
+                    if not self._is_rate_limit_error(e):
+                        raise
+
+                    logger.warning(
+                        f"⚠️  Rate limit hit on embedding with key #{self.current_key_index+1}: {e}"
+                    )
+
+                    if attempt < n - 1:
                         if self._rotate_key():
-                            logger.info(f"🔄 Retrying embedding with next key...")
+                            logger.info("🔄 Retrying embedding with next key...")
                             continue
-                        else:
-                            raise Exception("All API keys exhausted. Please wait 60 seconds.")
-                    else:
-                        raise Exception("All API keys exhausted. Please wait 60 seconds.")
-                else:
-                    # Non-rate-limit error, re-raise
-                    raise
-        
-        raise Exception("All API keys exhausted. Please wait 60 seconds.")
+
+                    if self._is_daily_quota_exhausted(e):
+                        raise RuntimeError(
+                            "Gemini free-tier daily quota for embeddings "
+                            "(gemini-embedding-001) appears exhausted for every key tried. "
+                            "Wait for reset, enable billing, or reduce calls."
+                        ) from e
+
+                    delay = self._parse_retry_delay_seconds(e) or 25.0
+                    logger.warning(
+                        f"⏳ All keys rate-limited on embed; sleeping {delay:.1f}s "
+                        f"(cycle {cycle + 1}/{outer_cycles})..."
+                    )
+                    time.sleep(delay)
+                    self.current_key_index = min(self.clients.keys())
+                    break
+
+        raise RuntimeError(
+            "Gemini embed_content failed after retries (rate limits). Last error: "
+            + (str(last_rate_error) if last_rate_error else "unknown")
+        )
 
 
 # Initialize global provider

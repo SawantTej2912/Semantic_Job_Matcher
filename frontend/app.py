@@ -122,6 +122,62 @@ def render_sidebar():
     return num_matches, min_similarity, include_skill_gap
 
 
+def render_system_analytics_tab():
+    """Display latest offline retrieval evaluation metrics."""
+    st.markdown("## System Analytics")
+    st.markdown(
+        "Synthetic-resume retrieval evaluation: **Hit Rate@1**, **Precision@3**, and **Recall@5** "
+        "(ground truth = randomly sampled source job; synthetic ideal resume generated via Gemini rotation)."
+    )
+    if st.button("Refresh metrics", key="refresh_eval_metrics"):
+        st.rerun()
+
+    data = api.get_evaluation_latest()
+    if not data:
+        st.info(
+            "No evaluation file is available yet. Run the evaluation script from the "
+            "repo (with Postgres and Gemini configured), then refresh this page."
+        )
+        st.code(
+            "docker compose exec backend python scripts/evaluate_retrieval.py",
+            language="bash",
+        )
+        return
+
+    m = data.get("metrics") or {}
+    col1, col2, col3 = st.columns(3)
+    with col1:
+        st.metric("Hit Rate@1", f"{m.get('hit_rate_at_1', 0):.4f}")
+    with col2:
+        st.metric("Precision@3", f"{m.get('precision_at_3', 0):.4f}")
+    with col3:
+        st.metric("Recall@5", f"{m.get('recall_at_5', 0):.4f}")
+
+    st.caption(
+        f"Generated: {data.get('generated_at', '—')} · "
+        f"Queries: {data.get('num_queries', '—')} · "
+        f"Corpus: {data.get('corpus_size', '—')} jobs"
+    )
+
+    rows = data.get("per_query") or []
+    if rows:
+        st.markdown("### Per-query summary")
+        table_data = []
+        for r in rows:
+            table_data.append(
+                {
+                    "Source job ID": r.get("source_job_id", ""),
+                    "Position": r.get("position", ""),
+                    "Company": r.get("company", ""),
+                    "Rank": r.get("rank", ""),
+                    "H@1": f"{r.get('hit_rate_at_1', 0):.4f}",
+                    "P@3": f"{r.get('precision_at_3', 0):.4f}",
+                    "R@5": f"{r.get('recall_at_5', 0):.4f}",
+                }
+            )
+        st.dataframe(table_data, use_container_width=True, hide_index=True)
+
+
 def main():
     """Main application logic."""
     # Render header
@@ -142,86 +198,91 @@ def main():
         """)
         return
     
-    # Main content area
-    # Main content area - Upload section
-    st.markdown("## 📄 Upload Your Resume")
-    st.markdown("Upload your resume in PDF format to get AI-powered job recommendations and skill gap analysis.")
-    
-    uploaded_file = st.file_uploader(
-        "Choose a PDF file",
-        type=["pdf"],
-        help="Upload your resume in PDF format (max 10MB)"
-    )
-    
-    if uploaded_file is not None:
-        # Display file info
-        file_size = len(uploaded_file.getvalue()) / 1024  # KB
-        st.success(f"✅ File uploaded: **{uploaded_file.name}** ({file_size:.1f} KB)")
+    tab_resume, tab_analytics = st.tabs(["Resume Intelligence", "System Analytics"])
+
+    with tab_resume:
+        # Main content area - Upload section
+        st.markdown("## 📄 Upload Your Resume")
+        st.markdown("Upload your resume in PDF format to get AI-powered job recommendations and skill gap analysis.")
         
-        # Analyze button
-        if st.button("🚀 Analyze Resume & Find Matches", type="primary", use_container_width=True):
-            # Show loading state with status
-            with st.status("🤖 AI is analyzing your resume...", expanded=True) as status:
-                st.write("📄 Extracting text from PDF...")
-                st.write("🧠 Creating professional profile with Gemini AI...")
-                st.write("🔄 Rotating through API keys for optimal performance...")
-                st.write("🎯 Generating 768-dimensional semantic embedding...")
-                st.write("🔍 Searching for matching job opportunities...")
-                
-                if include_skill_gap:
-                    st.write("📊 Analyzing skill gaps with combined AI analysis...")
-                
-                # Make API call
-                result = api.match_resume(
-                    pdf_file=uploaded_file,
-                    limit=num_matches,
-                    min_similarity=min_similarity,
-                    include_skill_gap=include_skill_gap
-                )
-                
-                if result:
-                    status.update(label="✅ Analysis Complete!", state="complete", expanded=False)
-                else:
-                    status.update(label="❌ Analysis Failed", state="error", expanded=False)
-                    return
+        uploaded_file = st.file_uploader(
+            "Choose a PDF file",
+            type=["pdf"],
+            help="Upload your resume in PDF format (max 10MB)"
+        )
+        
+        if uploaded_file is not None:
+            # Display file info
+            file_size = len(uploaded_file.getvalue()) / 1024  # KB
+            st.success(f"✅ File uploaded: **{uploaded_file.name}** ({file_size:.1f} KB)")
             
-            # Display results
-            if result:
-                profile = result.get('profile', {})
-                matches = result.get('matches', [])
-                processing_time = result.get('processing_time_ms', 0)
+            # Analyze button
+            if st.button("🚀 Analyze Resume & Find Matches", type="primary", use_container_width=True):
+                # Show loading state with status
+                with st.status("🤖 AI is analyzing your resume...", expanded=True) as status:
+                    st.write("📄 Extracting text from PDF...")
+                    st.write("🧠 Creating professional profile with Gemini AI...")
+                    st.write("🔄 Rotating through API keys for optimal performance...")
+                    st.write("🎯 Generating 768-dimensional semantic embedding...")
+                    st.write("🔍 Searching for matching job opportunities...")
+                    
+                    if include_skill_gap:
+                        st.write("📊 Analyzing skill gaps with combined AI analysis...")
+                    
+                    # Make API call
+                    result = api.match_resume(
+                        pdf_file=uploaded_file,
+                        limit=num_matches,
+                        min_similarity=min_similarity,
+                        include_skill_gap=include_skill_gap
+                    )
+                    
+                    if result:
+                        status.update(label="✅ Analysis Complete!", state="complete", expanded=False)
+                    else:
+                        status.update(label="❌ Analysis Failed", state="error", expanded=False)
+                        result = None
                 
-                # Show processing time
-                st.info(f"⚡ Processing completed in {processing_time / 1000:.2f} seconds")
-                
-                # Profile Summary
-                render_profile_summary(profile)
-                
-                # Job Matches
-                if matches:
-                    st.markdown(f"## 🎯 Top {len(matches)} Job Matches")
-                    st.markdown(f"Found **{len(matches)}** matching opportunities based on your profile")
+                # Display results
+                if result:
+                    profile = result.get('profile', {})
+                    matches = result.get('matches', [])
+                    processing_time = result.get('processing_time_ms', 0)
                     
-                    # Show average similarity
-                    avg_similarity = sum(m.get('similarity', 0) for m in matches) / len(matches)
+                    # Show processing time
+                    st.info(f"⚡ Processing completed in {processing_time / 1000:.2f} seconds")
                     
-                    col1, col2, col3 = st.columns(3)
+                    # Profile Summary
+                    render_profile_summary(profile)
                     
-                    with col1:
-                        st.metric("Total Matches", len(matches))
-                    
-                    with col2:
-                        st.metric("Average Match", f"{int(avg_similarity * 100)}%")
-                    
-                    with col3:
-                        best_match = max(matches, key=lambda x: x.get('similarity', 0))
-                        st.metric("Best Match", f"{int(best_match.get('similarity', 0) * 100)}%")
-                    
-                    # Render each job card
-                    for idx, job in enumerate(matches):
-                        render_job_card(job, idx)
-                else:
-                    st.warning("No matching jobs found. Try lowering the minimum similarity threshold.")
+                    # Job Matches
+                    if matches:
+                        st.markdown(f"## 🎯 Top {len(matches)} Job Matches")
+                        st.markdown(f"Found **{len(matches)}** matching opportunities based on your profile")
+                        
+                        # Show average similarity
+                        avg_similarity = sum(m.get('similarity', 0) for m in matches) / len(matches)
+                        
+                        col1, col2, col3 = st.columns(3)
+                        
+                        with col1:
+                            st.metric("Total Matches", len(matches))
+                        
+                        with col2:
+                            st.metric("Average Match", f"{int(avg_similarity * 100)}%")
+                        
+                        with col3:
+                            best_match = max(matches, key=lambda x: x.get('similarity', 0))
+                            st.metric("Best Match", f"{int(best_match.get('similarity', 0) * 100)}%")
+                        
+                        # Render each job card
+                        for idx, job in enumerate(matches):
+                            render_job_card(job, idx)
+                    else:
+                        st.warning("No matching jobs found. Try lowering the minimum similarity threshold.")
+
+    with tab_analytics:
+        render_system_analytics_tab()
 
 
 if __name__ == "__main__":

@@ -1,0 +1,23 @@
+{
+  "generated_at": "2026-03-26T01:07:47.878059+00:00",
+  "num_queries": 1,
+  "corpus_size": 96,
+  "random_seed": null,
+  "metrics": {
+    "hit_rate_at_1": 0.0,
+    "precision_at_3": 0.0,
+    "recall_at_5": 0.0
+  },
+  "per_query": [
+    {
+      "source_job_id": "1130824",
+      "position": "Data Scientist Subscriptions",
+      "company": "Spotify",
+      "rank": null,
+      "hit_rate_at_1": 0.0,
+      "precision_at_3": 0.0,
+      "recall_at_5": 0.0,
+      "top_5_ids": []
+    }
+  ]
+}

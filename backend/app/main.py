@@ -12,7 +12,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.core.config import settings
 from app.api import routes
-from app.routes import search, resume
+from app.routes import search, resume, evaluation
 
 app = FastAPI(
     title=settings.PROJECT_NAME,
@@ -33,6 +33,7 @@ app.add_middleware(
 app.include_router(routes.router, prefix="/api/v1")
 app.include_router(search.router)  # Search endpoints at /api/search
 app.include_router(resume.router)  # Resume endpoints at /api/resume
+app.include_router(evaluation.router)  # Offline retrieval metrics at /api/evaluation
 
 @app.get("/")
 async def health_check():

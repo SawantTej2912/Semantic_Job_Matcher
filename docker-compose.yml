@@ -4,6 +4,8 @@ services:
       context: .
       dockerfile: backend/Dockerfile
     container_name: backend
+    env_file:
+      - .env
     ports:
       - "8000:8000"
     environment:
@@ -15,8 +17,8 @@ services:
       - POSTGRES_DB=jobs
       - POSTGRES_USER=user
       - POSTGRES_PASSWORD=pass
-      - GEMINI_API_KEY=${GEMINI_API_KEY}
-      - GEMINI_API_KEYS=${GEMINI_API_KEYS}
+      - GEMINI_API_KEY=${GEMINI_API_KEY:-}
+      - GEMINI_API_KEYS=${GEMINI_API_KEYS:-}
       - PYTHONUNBUFFERED=1
     depends_on:
       - kafka
@@ -95,7 +97,8 @@ services:
       - POSTGRES_USER=user
       - POSTGRES_PASSWORD=pass
       - REDIS_HOST=redis
-      - GEMINI_API_KEY=${GEMINI_API_KEY}
+      - GEMINI_API_KEY=${GEMINI_API_KEY:-}
+      - GEMINI_API_KEYS=${GEMINI_API_KEYS:-}
       - PYTHONUNBUFFERED=1
 
   kafka_producer:

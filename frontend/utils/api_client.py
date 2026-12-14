@@ -1,15 +1,18 @@
 """
 API client for backend communication.
 """
+import os
 import requests
 from typing import Optional, Dict
 import streamlit as st
+
+_DEFAULT_BACKEND = os.getenv("BACKEND_URL", "http://backend:8000")
 
 
 class BackendAPI:
     """Client for communicating with the backend API."""
     
-    def __init__(self, base_url: str = "http://backend:8000"):
+    def __init__(self, base_url: str = _DEFAULT_BACKEND):
         """
         Initialize API client.
         
@@ -96,6 +99,21 @@ class BackendAPI:
         """
         try:
             response = requests.get(f"{self.base_url}/", timeout=5)
+            if response.status_code == 200:
+                return response.json()
+            return None
+        except Exception:
+            return None
+
+    def get_evaluation_latest(self) -> Optional[Dict]:
+        """
+        Fetch latest retrieval evaluation metrics (from evaluate_retrieval.py output).
+        """
+        try:
+            response = requests.get(
+                f"{self.base_url}/api/evaluation/latest",
+                timeout=15,
+            )
             if response.status_code == 200:
                 return response.json()
             return None
