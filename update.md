@@ -4,9 +4,15 @@
 > Last updated: 2026-12-14
 
 ## 1. Where we are right now
-- **Phase:** Plan revised (this file). **Phase 0 is under discussion — not implemented yet.**
-- **Done this session:** repo doc cleanup (see §9); ATS API feasibility probe (see §5.2).
-- **Next immediate step:** agree on the Phase 0 open questions in §6.3, then implement Phase 0 in the order of §6.2.
+- **Phase:** Phase 0 implemented on branch `phase-0-foundation` (pushed, not merged). Not yet reviewed by user.
+- **Measured (2026-12-14):** 55 boards → 12,157 fetched, 12,117 kept, 9,634 searchable after dedup (20.5% dups;
+  Lever 37.5%); full fetch ≈200–330 s; re-fetch: 12,107 unchanged / 3 new / 5 updated / 1 closed.
+  Embedding bge-base: Docker CPU ≈1.8 jobs/s, host MPS ≈4.3 jobs/s. Warm search 140–330 ms.
+- **Remaining Phase 0 items:** finish embedding backfill → `snapshot create v1` → smoke eval (title mode) →
+  user review → merge. Known gaps: 12% postings have no lexicon skills (non-tech roles), 54% workplace_type unknown,
+  top results can cluster on one company (re-check with full index; consider per-company diversification in Phase 2).
+- **Environment blocker:** repo is in iCloud-synced ~/Desktop on a ~91% full disk; evicted files hang git, imports
+  and Docker bind mounts. Recommend moving the repo out of iCloud (e.g. ~/dev). Test venv: ~/.venvs/semantic-job-matcher.
 - **User action pending:** revoke the Gemini key that was committed in `5e1de80` (it was in three deleted docs).
   Git history is **not** rewritten — discuss before doing that.
 
@@ -193,4 +199,5 @@ Exit criteria (all measurable):
 | Date | What was done | Next |
 |------|---------------|------|
 | 2026-11-11 | Reviewed project state; discussed upgrade plan & gave feedback; created this file | User picks first phase + answers LLM budget |
+| 2026-12-14 (pm) | Phase 0 built: 4 source adapters, normalization, dedup, freshness, pgvector + migrations, local embeddings, snapshots, KRaft Kafka, 33 tests; full ingestion run | Finish embeddings, snapshot v1, user review |
 | 2026-12-14 | Gap analysis vs LLMOps flow; doc cleanup; found + reported leaked key; probed Greenhouse/Lever/Ashby APIs (~12K postings reachable); revised plan (multi-source ingestion, pgvector + embedding consistency in Phase 0, eval/live separation) | Discuss §6.3, then implement Phase 0 |
