@@ -1,23 +1,3216 @@
 {
-  "generated_at": "2026-03-26T01:07:47.878059+00:00",
-  "num_queries": 1,
-  "corpus_size": 96,
-  "random_seed": null,
+  "generated_at": "2026-12-16T21:24:12.119345+00:00",
+  "num_queries": 200,
+  "corpus_size": 7275,
+  "schema": "eval_v1",
+  "query_mode": "title",
+  "embedding_model": "BAAI/bge-base-en-v1.5:jobtext-v1",
+  "random_seed": 13,
   "metrics": {
-    "hit_rate_at_1": 0.0,
-    "precision_at_3": 0.0,
-    "recall_at_5": 0.0
+    "hit_rate_at_1": 0.635,
+    "precision_at_3": 0.26166666666666666,
+    "recall_at_5": 0.82
   },
   "per_query": [
     {
-      "source_job_id": "1130824",
-      "position": "Data Scientist Subscriptions",
-      "company": "Spotify",
+      "source_job_id": "greenhouse:anthropic:5418014008",
+      "position": "Strategic Deals Lead, Compute & Infrastructure",
+      "company": "Anthropic",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "greenhouse:anthropic:5418014008",
+        "ashby:openai:607078a7-0b16-4615-8d5b-55c89853d3ff",
+        "ashby:perplexity:39250c5d-1670-4a63-8a66-bfd495c85e6f",
+        "greenhouse:cloudflare:8304143",
+        "ashby:cohere:789f7d5f-d829-45b6-a1ed-b9cff0c92389"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:brex:8504607002",
+      "position": "Mid-Market Client Sales Executive",
+      "company": "Brex",
+      "rank": 22,
+      "hit_rate_at_1": 0.0,
+      "precision_at_3": 0.0,
+      "recall_at_5": 0.0,
+      "top_5_ids": [
+        "ashby:harvey:83a438ac-a6f8-4388-983a-ec95155a2604",
+        "greenhouse:datadog:6522009",
+        "ashby:harvey:562ff9e0-709d-4830-b2ce-2d40153d2a90",
+        "ashby:harvey:1207bcdf-6186-4f54-ac4d-d0575ed6459a",
+        "greenhouse:datadog:8243549"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:samsara:8392903",
+      "position": "Account Development Representative - DACH",
+      "company": "Samsara",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "greenhouse:samsara:8392903",
+        "greenhouse:mongodb:7318558",
+        "greenhouse:mongodb:7337287",
+        "ashby:vanta:7d5ac715-c4ba-45d5-a390-665a93f618cd",
+        "ashby:harvey:c34ee114-fd2d-4507-9888-711397e037bd"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:samsara:8374913",
+      "position": "Sr. Manager, Agents",
+      "company": "Samsara",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "greenhouse:samsara:8374913",
+        "greenhouse:pinterest:8442775",
+        "greenhouse:pinterest:7656243",
+        "ashby:clickhouse:76810230-09bb-41e7-9afe-7e18e9611816",
+        "greenhouse:pinterest:8331469"
+      ]
+    },
+    {
+      "source_job_id": "lever:palantir:4abf26b4-795c-420a-bf22-1ab98db268b4",
+      "position": "Software Engineer, New Grad - Infrastructure",
+      "company": "Palantir",
+      "rank": 5,
+      "hit_rate_at_1": 0.0,
+      "precision_at_3": 0.0,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "greenhouse:scaleai:4730836005",
+        "greenhouse:scaleai:4736426005",
+        "greenhouse:scaleai:4745021005",
+        "greenhouse:scaleai:4730851005",
+        "lever:palantir:4abf26b4-795c-420a-bf22-1ab98db268b4"
+      ]
+    },
+    {
+      "source_job_id": "lever:zoox:1394e247-f0fe-47eb-bafd-f2e26ac50138",
+      "position": "Senior / Staff Machine Learning Engineer - Planning",
+      "company": "Zoox",
+      "rank": 23,
+      "hit_rate_at_1": 0.0,
+      "precision_at_3": 0.0,
+      "recall_at_5": 0.0,
+      "top_5_ids": [
+        "greenhouse:scaleai:4732798005",
+        "greenhouse:reddit:8122606",
+        "greenhouse:scaleai:4654382005",
+        "greenhouse:discord:8910013002",
+        "greenhouse:reddit:8368600"
+      ]
+    },
+    {
+      "source_job_id": "ashby:snowflake:e42eb1c8-7d6d-497e-b5c6-dca41be23ba1",
+      "position": "Commercial Account Executive - African Markets",
+      "company": "Snowflake",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "ashby:snowflake:e42eb1c8-7d6d-497e-b5c6-dca41be23ba1",
+        "greenhouse:okta:7586370",
+        "greenhouse:okta:8287809",
+        "ashby:snowflake:dd539240-7018-4918-a9f3-f49963ab6b8e",
+        "ashby:perplexity:e0e8188a-9c92-4795-82a5-7384f1b25bc7"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:robinhood:8177444",
+      "position": "Web Engineer, International",
+      "company": "Robinhood",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "greenhouse:robinhood:8177444",
+        "greenhouse:stripe:8353516",
+        "ashby:ramp:be75224c-854c-4a55-9da5-62ca2dcc09df",
+        "greenhouse:stripe:8209967",
+        "ashby:harvey:812cdf8b-1702-460e-84b4-ffbfb2088ceb"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:airbnb:8095365",
+      "position": "Senior Staff Software Engineer, Marketing Technology",
+      "company": "Airbnb",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "greenhouse:airbnb:8095365",
+        "greenhouse:instacart:8141533",
+        "greenhouse:instacart:8141535",
+        "greenhouse:airbnb:8347087",
+        "greenhouse:affirm:8208590003"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:robinhood:8421861",
+      "position": "Enterprise Risk Management Intern (Summer 2027)",
+      "company": "Robinhood",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "greenhouse:robinhood:8421861",
+        "greenhouse:robinhood:8383312",
+        "lever:zoox:0168ad29-2fd8-4c91-865c-b9fff8aa30c1",
+        "lever:zoox:614f35d6-a415-4f44-be38-cb38877df1db",
+        "lever:zoox:0f42ac76-3821-4805-8b59-446477d1e1db"
+      ]
+    },
+    {
+      "source_job_id": "ashby:ramp:b55447c0-4adc-42eb-9ca2-f88fd44e0e5b",
+      "position": "Partner Development Representative | Accounting",
+      "company": "Ramp",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "ashby:ramp:b55447c0-4adc-42eb-9ca2-f88fd44e0e5b",
+        "ashby:ramp:29d188c7-0529-4bc8-a04a-57902df2a7ae",
+        "ashby:ramp:390f4cd0-e0e4-451c-ae28-e6b19861dda9",
+        "ashby:ramp:c63ba7d7-5290-4d9b-b002-40b2873b66f6",
+        "ashby:ramp:f2495eb1-ca1c-48ee-bdac-d50b0c8c0d16"
+      ]
+    },
+    {
+      "source_job_id": "lever:zoox:aee9fb25-2129-4bf8-9d59-65e71ecba5cb",
+      "position": "Program Manager, Fleet Support Specialists",
+      "company": "Zoox",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "lever:zoox:aee9fb25-2129-4bf8-9d59-65e71ecba5cb",
+        "lever:zoox:916715e4-4cab-47bc-acdd-9ecbc31f25b8",
+        "lever:zoox:3311fa70-55d1-4b38-9aef-295a0cbb460d",
+        "lever:zoox:2479aa32-51ed-411c-b91d-2239eb7e050b",
+        "lever:zoox:5c4c99c4-087a-4e19-8ae3-d9c25d10dc98"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:affirm:8219412003",
+      "position": "Client Success Specialist II",
+      "company": "Affirm",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "greenhouse:affirm:8219412003",
+        "greenhouse:affirm:8219403003",
+        "ashby:perplexity:9a570310-305d-4f4e-9807-b8862b31194b",
+        "ashby:harvey:0d750bf9-d3f2-4816-9e28-23d12a0ef2e2",
+        "ashby:harvey:d417b205-a4f2-40f7-bbb4-9e032ea912fd"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:reddit:8404171",
+      "position": "Agency Partner Manager",
+      "company": "Reddit",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "greenhouse:reddit:8404171",
+        "greenhouse:reddit:8404176",
+        "ashby:harvey:f361b7ea-82c6-4061-ad24-1419b4ca3c7b",
+        "ashby:perplexity:c26fe76f-68a5-411e-85a2-5c5e8203abf4",
+        "greenhouse:affirm:8182228003"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:stripe:8374754",
+      "position": "Payments Performance Strategist, Fraud",
+      "company": "Stripe",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "greenhouse:stripe:8374754",
+        "greenhouse:stripe:8155386",
+        "ashby:ramp:b6132946-62e7-4ed4-9b93-f7cbe0e2c1fe",
+        "greenhouse:discord:8771059002",
+        "greenhouse:stripe:8203220"
+      ]
+    },
+    {
+      "source_job_id": "ashby:snowflake:eb7e35f5-7ebf-4c30-8b48-5932af0e26b4",
+      "position": "Auditor, Business",
+      "company": "Snowflake",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "ashby:snowflake:eb7e35f5-7ebf-4c30-8b48-5932af0e26b4",
+        "ashby:snowflake:fb9bb236-860d-460a-8305-fccd0658e21a",
+        "greenhouse:robinhood:8402673",
+        "greenhouse:samsara:7266397",
+        "greenhouse:affirm:8206173003"
+      ]
+    },
+    {
+      "source_job_id": "ashby:perplexity:f4312e0a-7d39-4af9-9a7d-b0fe041a228a",
+      "position": "Product Manager, Legal",
+      "company": "Perplexity",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "ashby:perplexity:f4312e0a-7d39-4af9-9a7d-b0fe041a228a",
+        "ashby:harvey:377fcb88-cbf6-493f-8440-92708f4c9931",
+        "ashby:harvey:e5272fbe-4431-4841-bf00-b9f59812b82a",
+        "ashby:linear:c0abc97e-b4d7-4ad7-bd13-bc40f4023227",
+        "greenhouse:duolingo:8827944002"
+      ]
+    },
+    {
+      "source_job_id": "ashby:notion:1c58623e-73f8-43c7-a342-1475c2eab7af",
+      "position": "Program Manager, Digital and Scaled Outcomes (Customer Success)",
+      "company": "Notion",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "ashby:notion:1c58623e-73f8-43c7-a342-1475c2eab7af",
+        "greenhouse:mongodb:8334817",
+        "ashby:harvey:cb89e7ec-6643-4cfa-b4d6-ce34b345f46a",
+        "greenhouse:anthropic:5446607008",
+        "greenhouse:datadog:8147903"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:lyft:8908002002",
+      "position": "Senior Manager, Global Workforce Planning",
+      "company": "Lyft",
+      "rank": 2,
+      "hit_rate_at_1": 0.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "greenhouse:databricks:8644002002",
+        "greenhouse:lyft:8908002002",
+        "ashby:snowflake:60509859-77b4-4b35-b464-4c7a5590ca59",
+        "greenhouse:databricks:8855539002",
+        "greenhouse:affirm:8001623003"
+      ]
+    },
+    {
+      "source_job_id": "lever:veeva:fc8f764d-387f-460e-9d41-778c4f2e947f",
+      "position": "Associate Consultant",
+      "company": "Veeva Systems",
+      "rank": 2,
+      "hit_rate_at_1": 0.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "lever:veeva:331e47f4-0f6f-4c79-ae05-7b1044107c79",
+        "lever:veeva:fc8f764d-387f-460e-9d41-778c4f2e947f",
+        "lever:veeva:5a999af8-b490-4378-bfc8-bd4479f76e39",
+        "lever:veeva:2355b29e-65d6-4dd8-be93-f5289960e05c",
+        "lever:veeva:38e05d84-6102-4dfa-8da1-096abf825679"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:affirm:8035736003",
+      "position": "Senior Security Engineer - Insider Threat",
+      "company": "Affirm",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "greenhouse:affirm:8035736003",
+        "lever:palantir:2127f3af-1fb3-4aa3-9aa1-eb06967e0166",
+        "greenhouse:samsara:8223369",
+        "ashby:snowflake:a2b6a785-5103-4668-b5ff-12a7ac00249e",
+        "greenhouse:dropbox:8328556"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:twilio:8330326",
+      "position": "Strategic Account Executive",
+      "company": "Twilio",
+      "rank": 8,
+      "hit_rate_at_1": 0.0,
+      "precision_at_3": 0.0,
+      "recall_at_5": 0.0,
+      "top_5_ids": [
+        "greenhouse:okta:8289602",
+        "greenhouse:okta:8289604",
+        "greenhouse:okta:8289887",
+        "greenhouse:okta:8289910",
+        "greenhouse:elastic:8259843"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:brex:8861245002",
+      "position": "Senior Software Engineer, Operational AI",
+      "company": "Brex",
+      "rank": 55,
+      "hit_rate_at_1": 0.0,
+      "precision_at_3": 0.0,
+      "recall_at_5": 0.0,
+      "top_5_ids": [
+        "greenhouse:okta:8384032",
+        "lever:palantir:88f8f593-af1f-4d27-9042-454c24a64d3f",
+        "greenhouse:okta:8243128",
+        "greenhouse:okta:8243981",
+        "greenhouse:okta:8432329"
+      ]
+    },
+    {
+      "source_job_id": "ashby:cohere:c4192057-43fa-45c9-a40e-6f29131bf11d",
+      "position": "Staff Software Engineer, Data Infrastructure",
+      "company": "Cohere",
       "rank": null,
       "hit_rate_at_1": 0.0,
       "precision_at_3": 0.0,
       "recall_at_5": 0.0,
-      "top_5_ids": []
+      "top_5_ids": [
+        "greenhouse:pinterest:8162539",
+        "greenhouse:pinterest:8336944",
+        "greenhouse:databricks:8462811002",
+        "greenhouse:databricks:7648669002",
+        "greenhouse:pinterest:8055266"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:duolingo:8489189002",
+      "position": "Senior Product Designer",
+      "company": "Duolingo",
+      "rank": 3,
+      "hit_rate_at_1": 0.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "ashby:harvey:e46cea47-7901-4b8d-ad80-ec31223fefed",
+        "greenhouse:discord:8731898002",
+        "greenhouse:duolingo:8489189002",
+        "greenhouse:coinbase:8402798",
+        "greenhouse:okta:8022979"
+      ]
+    },
+    {
+      "source_job_id": "ashby:perplexity:ba95ea8c-9aad-4152-925c-df08d6a90c0f",
+      "position": "Strategic Sourcing Lead",
+      "company": "Perplexity",
+      "rank": 2,
+      "hit_rate_at_1": 0.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "ashby:openai:ba36fd95-2474-4986-98a6-5280c4e41bd3",
+        "ashby:perplexity:ba95ea8c-9aad-4152-925c-df08d6a90c0f",
+        "ashby:openai:1dcee8e6-4543-4d01-bc0e-a230bd54b263",
+        "greenhouse:datadog:8314268",
+        "ashby:openai:cce31320-258d-4a2f-96f7-6782208d5db6"
+      ]
+    },
+    {
+      "source_job_id": "lever:veeva:8554db20-e835-4581-886a-18d9a14ada40",
+      "position": "Director - QualityDocs Strategy",
+      "company": "Veeva Systems",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "lever:veeva:8554db20-e835-4581-886a-18d9a14ada40",
+        "lever:veeva:4c0d2cda-9d98-4d0b-a443-8957d8259daa",
+        "lever:veeva:bcf4ab07-289d-4deb-98ef-87d30b0fcbe8",
+        "lever:veeva:64068e50-c041-4df0-af43-b1cab4835665",
+        "lever:veeva:140471e1-ee69-486f-bd1f-06c910b368eb"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:samsara:8375338",
+      "position": "Business SOX Compliance Manager",
+      "company": "Samsara",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "greenhouse:samsara:8375338",
+        "greenhouse:instacart:8197990",
+        "greenhouse:gitlab:8928325002",
+        "greenhouse:reddit:8395504",
+        "lever:binance:7c5d03b5-ce74-45b7-b38d-c46adce58047"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:okta:8456152",
+      "position": "Sales Strategy & Operations Manager, WEMEA & CEE",
+      "company": "Okta",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "greenhouse:okta:8456152",
+        "ashby:notion:20490f51-73af-402e-b25c-47ee10b9b055",
+        "greenhouse:okta:8300291",
+        "greenhouse:samsara:8404531",
+        "greenhouse:okta:8176587"
+      ]
+    },
+    {
+      "source_job_id": "ashby:clickhouse:b8abb814-8505-435a-9c08-f2b5593ae134",
+      "position": "Principal Product Manager - ClickHouse Cloud",
+      "company": "ClickHouse",
+      "rank": 2,
+      "hit_rate_at_1": 0.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "ashby:clickhouse:0b37e462-04ce-43c9-b5e1-1f65e279fc05",
+        "ashby:clickhouse:b8abb814-8505-435a-9c08-f2b5593ae134",
+        "ashby:clickhouse:399ca6d5-9a30-40f7-ba58-7a712bb17831",
+        "ashby:clickhouse:27ef5c5a-d73d-4320-9ab4-bd86044ff9a3",
+        "ashby:clickhouse:9758b742-f787-47ff-8f42-c0402c5cc64f"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:anthropic:5506885008",
+      "position": "International Policy Lead, Technical Government Partnerships",
+      "company": "Anthropic",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "greenhouse:anthropic:5506885008",
+        "greenhouse:scaleai:4735208005",
+        "greenhouse:scaleai:4752554005",
+        "greenhouse:scaleai:4752556005",
+        "ashby:cohere:1f084b11-4176-487b-ad1a-6c9e5c258f3f"
+      ]
+    },
+    {
+      "source_job_id": "lever:veeva:64cafadc-c9be-4633-bbc1-7e7e012cca77",
+      "position": "Director - Vault Safety Suite",
+      "company": "Veeva Systems",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "lever:veeva:64cafadc-c9be-4633-bbc1-7e7e012cca77",
+        "lever:veeva:8cca966d-9d70-49be-a4f9-7a6fcaf48798",
+        "lever:veeva:5d629c51-8951-4ee9-8f4b-d3ca67150a26",
+        "greenhouse:mongodb:8438104",
+        "lever:veeva:3e6d2384-418b-4a52-85ca-ac556104675e"
+      ]
+    },
+    {
+      "source_job_id": "ashby:ramp:b15a2f20-a84c-4935-ada7-68e615319e33",
+      "position": "Growth Lead, New Product",
+      "company": "Ramp",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "ashby:ramp:b15a2f20-a84c-4935-ada7-68e615319e33",
+        "ashby:openai:d0da9c00-a65b-49be-9ebf-a55c32642540",
+        "ashby:openai:135ab387-481d-4b63-8c7f-146945fe525a",
+        "greenhouse:mongodb:8462953",
+        "ashby:clickhouse:93797c26-90bb-42c9-8674-c33529059fe5"
+      ]
+    },
+    {
+      "source_job_id": "ashby:openai:137e3df0-2bd4-4ad4-8edb-8455a7fdc912",
+      "position": "Product Manager, Technology Vertical",
+      "company": "OpenAI",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "ashby:openai:137e3df0-2bd4-4ad4-8edb-8455a7fdc912",
+        "greenhouse:lyft:8971781002",
+        "greenhouse:okta:8175690",
+        "ashby:linear:c0abc97e-b4d7-4ad7-bd13-bc40f4023227",
+        "ashby:linear:b7669c4b-eeca-421d-ba9a-d90203f6fcb2"
+      ]
+    },
+    {
+      "source_job_id": "lever:zoox:c84c90b4-22f2-4d2e-9034-afee385dd0d2",
+      "position": "Senior/Staff Hardware Test Automation Engineer, Robot Platform",
+      "company": "Zoox",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "lever:zoox:c84c90b4-22f2-4d2e-9034-afee385dd0d2",
+        "ashby:openai:0369bd4b-bfb1-4c36-90cb-4e3a24365150",
+        "lever:zoox:3557050a-a45c-4cf4-8c9b-0e4156e72626",
+        "lever:zoox:f62f1083-acff-4862-984e-4d16d2a827a6",
+        "ashby:openai:88e65467-7e19-4164-a1de-1d49d3f2dd52"
+      ]
+    },
+    {
+      "source_job_id": "lever:palantir:09846827-b931-4a9f-bd64-c3bb8860187b",
+      "position": "Privacy and Civil Liberties Software Engineer, Internship",
+      "company": "Palantir",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "lever:palantir:09846827-b931-4a9f-bd64-c3bb8860187b",
+        "greenhouse:airbnb:8431495",
+        "lever:palantir:95e0d2b0-437a-4096-a5c6-0f247f426c90",
+        "ashby:perplexity:b36dddf5-83e6-465a-8009-01c32e284c44",
+        "lever:palantir:ef725594-42dd-4f0d-ba8e-df8179dbc6cb"
+      ]
+    },
+    {
+      "source_job_id": "lever:palantir:a3eaa0ef-3378-495f-8308-edbd9a93d26c",
+      "position": "Web Design Engineer",
+      "company": "Palantir",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "lever:palantir:a3eaa0ef-3378-495f-8308-edbd9a93d26c",
+        "greenhouse:scaleai:4743989005",
+        "greenhouse:stripe:8464634",
+        "ashby:harvey:812cdf8b-1702-460e-84b4-ffbfb2088ceb",
+        "greenhouse:pinterest:8015362"
+      ]
+    },
+    {
+      "source_job_id": "lever:palantir:74aed644-d963-4c5d-b7a0-149bc35f9c50",
+      "position": "Mixed Reality Developer",
+      "company": "Palantir",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "lever:palantir:74aed644-d963-4c5d-b7a0-149bc35f9c50",
+        "lever:palantir:96a0ce26-cf84-4fa8-934b-acc4363620b2",
+        "ashby:openai:71838fdf-4476-490c-81b6-4bf0746f6774",
+        "ashby:linear:cd5ae036-0223-427a-b038-ba16ef9dcb32",
+        "ashby:linear:d3bc1ced-3ce4-4086-a050-555055dbb1ff"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:anthropic:5445410008",
+      "position": "Applied AI Engineer, Public Sector",
+      "company": "Anthropic",
+      "rank": 23,
+      "hit_rate_at_1": 0.0,
+      "precision_at_3": 0.0,
+      "recall_at_5": 0.0,
+      "top_5_ids": [
+        "greenhouse:scaleai:4654382005",
+        "ashby:openai:be7b1bf5-37ab-40f7-9ec1-e9732244f12a",
+        "greenhouse:scaleai:4720050005",
+        "greenhouse:scaleai:4631848005",
+        "greenhouse:scaleai:4751059005"
+      ]
+    },
+    {
+      "source_job_id": "lever:veeva:2f1264b7-582e-427e-8ff8-da49a5cbeae5",
+      "position": "Senior Consultant - AI Agents",
+      "company": "Veeva Systems",
+      "rank": 3,
+      "hit_rate_at_1": 0.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "greenhouse:okta:8303765",
+        "greenhouse:okta:8303054",
+        "lever:veeva:2f1264b7-582e-427e-8ff8-da49a5cbeae5",
+        "ashby:harvey:523ecfb5-63ed-4ca6-801e-bad3ab441e76",
+        "greenhouse:databricks:8927382002"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:elastic:8332655",
+      "position": "Principal Product Manager, Security Pricing and Packaging (Serverless) - Security Solutions",
+      "company": "Elastic",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "greenhouse:elastic:8332655",
+        "ashby:clickhouse:6173edaa-8a5c-4156-be07-7ccc0c5f23b6",
+        "ashby:clickhouse:e294a839-0c55-4fc1-8208-0c1df496fd00",
+        "ashby:clickhouse:24c7c129-0bb0-461e-9421-87c200b26e4b",
+        "ashby:clickhouse:92e03020-45c8-4585-b308-2b9a856b91a2"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:duolingo:8943317002",
+      "position": "Associate Creative Director",
+      "company": "Duolingo",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "greenhouse:duolingo:8943317002",
+        "ashby:perplexity:35eb74aa-63e6-485a-a1da-061d4004ab50",
+        "greenhouse:okta:7821640",
+        "ashby:notion:59f2246d-9cb5-4e97-879e-46c902dc276a",
+        "greenhouse:pinterest:8268340"
+      ]
+    },
+    {
+      "source_job_id": "ashby:ramp:6c1c3192-2508-4805-9dbb-08a4f581b44d",
+      "position": "Sales Development Representative | Public Sector",
+      "company": "Ramp",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "ashby:ramp:6c1c3192-2508-4805-9dbb-08a4f581b44d",
+        "ashby:harvey:a009e4a8-518e-4d92-a0f4-92f2e2dcee7a",
+        "greenhouse:mongodb:8468225",
+        "greenhouse:okta:7936541",
+        "greenhouse:mongodb:7318558"
+      ]
+    },
+    {
+      "source_job_id": "lever:outreach:f1269ea2-0b24-43bb-b3ac-dce85cb0e993",
+      "position": "Senior Product Manager, Conversation Intelligence",
+      "company": "Outreach",
+      "rank": 33,
+      "hit_rate_at_1": 0.0,
+      "precision_at_3": 0.0,
+      "recall_at_5": 0.0,
+      "top_5_ids": [
+        "greenhouse:datadog:8335047",
+        "greenhouse:reddit:8415027",
+        "greenhouse:duolingo:8747171002",
+        "ashby:snowflake:117e5dc0-6191-43f2-8e05-863d405da289",
+        "greenhouse:duolingo:8675670002"
+      ]
+    },
+    {
+      "source_job_id": "remoteok:remoteok:1138761",
+      "position": "Sales Executive",
+      "company": "Valsoft Corporation",
+      "rank": null,
+      "hit_rate_at_1": 0.0,
+      "precision_at_3": 0.0,
+      "recall_at_5": 0.0,
+      "top_5_ids": [
+        "greenhouse:scaleai:4646946005",
+        "greenhouse:reddit:8187521",
+        "greenhouse:reddit:8249259",
+        "greenhouse:okta:8022189",
+        "greenhouse:asana:8317270"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:anthropic:5393452008",
+      "position": "Product Manager, Public Sector",
+      "company": "Anthropic",
+      "rank": 12,
+      "hit_rate_at_1": 0.0,
+      "precision_at_3": 0.0,
+      "recall_at_5": 0.0,
+      "top_5_ids": [
+        "greenhouse:scaleai:4713648005",
+        "greenhouse:scaleai:4633072005",
+        "greenhouse:databricks:8831555002",
+        "greenhouse:scaleai:4612403005",
+        "greenhouse:duolingo:8827944002"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:coinbase:8402367",
+      "position": "International Expansion Operations Associate",
+      "company": "Coinbase",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "greenhouse:coinbase:8402367",
+        "greenhouse:affirm:8001623003",
+        "greenhouse:stripe:7955051",
+        "greenhouse:affirm:8221722003",
+        "greenhouse:lyft:8733655002"
+      ]
+    },
+    {
+      "source_job_id": "lever:zoox:1825c7df-ea96-4a2d-b57b-609a61300382",
+      "position": "Automation Engineer - Compute Software Performance",
+      "company": "Zoox",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "lever:zoox:1825c7df-ea96-4a2d-b57b-609a61300382",
+        "greenhouse:elastic:8138579",
+        "ashby:clickhouse:a7182394-b016-4681-8e76-e71ad22cbe02",
+        "ashby:clickhouse:9a571673-6f44-430e-b3ab-aaec64f64e3c",
+        "greenhouse:elastic:8138687"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:airbnb:8281533",
+      "position": "Staff Software Engineer - Hosting Services",
+      "company": "Airbnb",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "greenhouse:airbnb:8281533",
+        "greenhouse:pinterest:8055266",
+        "greenhouse:pinterest:8046838",
+        "greenhouse:airbnb:8257909",
+        "greenhouse:pinterest:8336944"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:gitlab:8886626002",
+      "position": "Sr. Manager, Solutions Architect - SMB",
+      "company": "GitLab",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "greenhouse:gitlab:8886626002",
+        "greenhouse:databricks:8567961002",
+        "greenhouse:databricks:8567963002",
+        "greenhouse:databricks:8910988002",
+        "greenhouse:mongodb:8304447"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:vercel:6093255004",
+      "position": "Security Software Engineer, IAM",
+      "company": "Vercel",
+      "rank": 2,
+      "hit_rate_at_1": 0.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "greenhouse:affirm:8016932003",
+        "greenhouse:vercel:6093255004",
+        "ashby:harvey:d16bd223-cb68-46f3-8bf6-41267b9770cb",
+        "greenhouse:cloudflare:8124227",
+        "greenhouse:affirm:8040751003"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:mongodb:8205430",
+      "position": "Technical Services Engineer (Weekend working)",
+      "company": "MongoDB",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "greenhouse:mongodb:8205430",
+        "greenhouse:mongodb:8258710",
+        "greenhouse:mongodb:8461650",
+        "greenhouse:mongodb:8234586",
+        "greenhouse:mongodb:8238617"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:mongodb:8415284",
+      "position": "Software Engineer 3",
+      "company": "MongoDB",
+      "rank": null,
+      "hit_rate_at_1": 0.0,
+      "precision_at_3": 0.0,
+      "recall_at_5": 0.0,
+      "top_5_ids": [
+        "greenhouse:twilio:8470849",
+        "greenhouse:twilio:8306760",
+        "lever:zoox:2ff4b934-b823-4d33-a0c2-3372389aeef7",
+        "lever:zoox:978e36ef-e8e9-4874-ade6-f33a80e46309",
+        "ashby:snowflake:6aa02c13-d9db-4624-b4ce-cc467562e2ed"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:dropbox:8427990",
+      "position": "Developer Marketing Manager, Campaigns & Ecosystem",
+      "company": "Dropbox",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "greenhouse:dropbox:8427990",
+        "ashby:clickhouse:131e04f8-04da-4f15-b39d-5d21c1ec6c31",
+        "greenhouse:okta:8407547",
+        "greenhouse:databricks:8972943002",
+        "greenhouse:databricks:8943066002"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:samsara:7848428",
+      "position": "Sales Engineer, Mid Market - Northeast",
+      "company": "Samsara",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "greenhouse:samsara:7848428",
+        "ashby:harvey:83a438ac-a6f8-4388-983a-ec95155a2604",
+        "greenhouse:samsara:8476334",
+        "greenhouse:datadog:8385561",
+        "greenhouse:samsara:8433469"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:databricks:8029671002",
+      "position": "Senior Software Engineer - Backend",
+      "company": "Databricks",
+      "rank": 14,
+      "hit_rate_at_1": 0.0,
+      "precision_at_3": 0.0,
+      "recall_at_5": 0.0,
+      "top_5_ids": [
+        "greenhouse:duolingo:8702288002",
+        "lever:palantir:7177acab-5c64-4005-9b28-93f33b3e172a",
+        "lever:palantir:a92b55d0-1d36-4884-8e65-f456450b3a74",
+        "greenhouse:affirm:8034649003",
+        "greenhouse:affirm:8034651003"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:dropbox:8430013",
+      "position": "Senior Business Development Manager",
+      "company": "Dropbox",
+      "rank": 7,
+      "hit_rate_at_1": 0.0,
+      "precision_at_3": 0.0,
+      "recall_at_5": 0.0,
+      "top_5_ids": [
+        "greenhouse:duolingo:8933285002",
+        "greenhouse:mongodb:8200824",
+        "greenhouse:coinbase:8238602",
+        "greenhouse:databricks:8972943002",
+        "greenhouse:mongodb:8429653"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:reddit:8350761",
+      "position": "Principal Software Engineer, Infrastructure",
+      "company": "Reddit",
+      "rank": 7,
+      "hit_rate_at_1": 0.0,
+      "precision_at_3": 0.0,
+      "recall_at_5": 0.0,
+      "top_5_ids": [
+        "greenhouse:okta:7781674",
+        "greenhouse:okta:8081732",
+        "greenhouse:scaleai:4751159005",
+        "ashby:snowflake:351f89c9-7502-4c5c-b600-b3a1192c45eb",
+        "ashby:snowflake:22e84b77-4bc4-4a31-99fb-f325ed9a9590"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:cloudflare:8227167",
+      "position": "Senior Named Account Executive, Toronto",
+      "company": "Cloudflare",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "greenhouse:cloudflare:8227167",
+        "greenhouse:cloudflare:8402822",
+        "ashby:vanta:0ab177a8-3ea8-4b91-9a55-bfef435b0cfc",
+        "greenhouse:dropbox:8353167",
+        "greenhouse:cloudflare:8372322"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:robinhood:8244209",
+      "position": "Staff Software Engineer, Backend Platform",
+      "company": "Robinhood",
+      "rank": 2,
+      "hit_rate_at_1": 0.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "greenhouse:affirm:7819704003",
+        "greenhouse:robinhood:8244209",
+        "greenhouse:robinhood:8266107",
+        "ashby:harvey:66a13783-3073-4474-8dad-90f4146885ef",
+        "greenhouse:okta:8236508"
+      ]
+    },
+    {
+      "source_job_id": "ashby:perplexity:441daa65-5fd9-499d-91ac-acecdc1952d2",
+      "position": "Global Mobility Lead",
+      "company": "Perplexity",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "ashby:perplexity:441daa65-5fd9-499d-91ac-acecdc1952d2",
+        "remoteok:remoteok:1138827",
+        "greenhouse:waymo:7583198",
+        "greenhouse:waymo:8327902",
+        "greenhouse:datadog:8328266"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:coinbase:8241716",
+      "position": "Senior Staff Software Engineer, Native Mobile",
+      "company": "Coinbase",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "greenhouse:coinbase:8241716",
+        "greenhouse:coinbase:8349028",
+        "greenhouse:coinbase:8029035",
+        "greenhouse:coinbase:8241720",
+        "greenhouse:coinbase:8241724"
+      ]
+    },
+    {
+      "source_job_id": "lever:veeva:17138dc6-1759-4d6c-bf5e-207debd3a070",
+      "position": "Senior Software Engineer - Backend",
+      "company": "Veeva Systems",
+      "rank": 45,
+      "hit_rate_at_1": 0.0,
+      "precision_at_3": 0.0,
+      "recall_at_5": 0.0,
+      "top_5_ids": [
+        "greenhouse:duolingo:8702288002",
+        "lever:palantir:7177acab-5c64-4005-9b28-93f33b3e172a",
+        "lever:palantir:a92b55d0-1d36-4884-8e65-f456450b3a74",
+        "greenhouse:affirm:8034649003",
+        "greenhouse:affirm:8034651003"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:okta:8288308",
+      "position": "Enterprise Account Executive",
+      "company": "Okta",
+      "rank": 16,
+      "hit_rate_at_1": 0.0,
+      "precision_at_3": 0.0,
+      "recall_at_5": 0.0,
+      "top_5_ids": [
+        "greenhouse:scaleai:4646946005",
+        "greenhouse:scaleai:4689917005",
+        "ashby:vanta:ef741fff-829e-4a9b-bca3-932f414db957",
+        "greenhouse:okta:8439439",
+        "ashby:harvey:00490dce-ffff-44f8-a28e-fc6b27d17b1c"
+      ]
+    },
+    {
+      "source_job_id": "lever:palantir:2d8b7eaa-5c08-44ef-a0f0-5a96cee2794d",
+      "position": "Product Designer",
+      "company": "Palantir",
+      "rank": 19,
+      "hit_rate_at_1": 0.0,
+      "precision_at_3": 0.0,
+      "recall_at_5": 0.0,
+      "top_5_ids": [
+        "greenhouse:dropbox:8404838",
+        "greenhouse:duolingo:8979122002",
+        "greenhouse:dropbox:8417461",
+        "greenhouse:scaleai:4718917005",
+        "greenhouse:dropbox:8417417"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:reddit:8205402",
+      "position": "Staff Software Engineer - Ingestion Platform",
+      "company": "Reddit",
+      "rank": 2,
+      "hit_rate_at_1": 0.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "ashby:snowflake:35dfd8bf-a458-4c9c-a5d2-0b5d487b9640",
+        "greenhouse:reddit:8205402",
+        "greenhouse:databricks:8200692002",
+        "greenhouse:pinterest:8400917",
+        "greenhouse:samsara:7266287"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:anthropic:5446607008",
+      "position": "Success Programs Manager, Scaled Digital Success",
+      "company": "Anthropic",
+      "rank": 2,
+      "hit_rate_at_1": 0.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "greenhouse:mongodb:8334817",
+        "greenhouse:anthropic:5446607008",
+        "greenhouse:scaleai:4749989005",
+        "greenhouse:reddit:8434657",
+        "ashby:harvey:cb89e7ec-6643-4cfa-b4d6-ce34b345f46a"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:scaleai:4363623005",
+      "position": "Software Engineer, Frontier AI Infrastructure",
+      "company": "Scale AI",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "greenhouse:scaleai:4363623005",
+        "greenhouse:scaleai:4694865005",
+        "greenhouse:scaleai:4694861005",
+        "greenhouse:scaleai:4729820005",
+        "greenhouse:scaleai:4694863005"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:elastic:8274558",
+      "position": "Senior Software Engineer - Serverless - Platform Control Plane",
+      "company": "Elastic",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "greenhouse:elastic:8274558",
+        "greenhouse:elastic:8423008",
+        "greenhouse:elastic:8422866",
+        "greenhouse:elastic:8108689",
+        "ashby:snowflake:5db01aa4-92eb-4796-bd7e-446ea98402f2"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:mongodb:8300391",
+      "position": "Senior Manager, Accounting",
+      "company": "MongoDB",
+      "rank": 3,
+      "hit_rate_at_1": 0.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "lever:palantir:4c956604-f861-4140-a7d2-3e39fc834c1c",
+        "lever:palantir:58d70cd6-362a-42e8-bf89-3feb9025c0d3",
+        "greenhouse:mongodb:8300391",
+        "ashby:openai:201224fb-6d5f-4e3a-b183-25931d5c776d",
+        "greenhouse:twilio:8261247"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:pinterest:6121551",
+      "position": "Sr. Machine Learning Engineer, EPD Ads",
+      "company": "Pinterest",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "greenhouse:pinterest:6121551",
+        "greenhouse:pinterest:6121543",
+        "greenhouse:pinterest:8258175",
+        "greenhouse:pinterest:8386360",
+        "greenhouse:pinterest:8354411"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:twilio:8405831",
+      "position": "Machine Learning Engineer 4",
+      "company": "Twilio",
+      "rank": 4,
+      "hit_rate_at_1": 0.0,
+      "precision_at_3": 0.0,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "greenhouse:discord:8910013002",
+        "greenhouse:scaleai:4631848005",
+        "greenhouse:coinbase:8267151",
+        "greenhouse:twilio:8405831",
+        "greenhouse:discord:8802354002"
+      ]
+    },
+    {
+      "source_job_id": "ashby:ramp:34413f8d-26bf-4bbc-8ade-eb309a0e2245",
+      "position": "Software Engineer, Security, Cloud",
+      "company": "Ramp",
+      "rank": 89,
+      "hit_rate_at_1": 0.0,
+      "precision_at_3": 0.0,
+      "recall_at_5": 0.0,
+      "top_5_ids": [
+        "ashby:perplexity:6c9b3c71-85ba-47db-bce5-44fd9fa95d03",
+        "greenhouse:cloudflare:8257140",
+        "ashby:clickhouse:caf49f06-ed35-4637-9372-f4df114e852f",
+        "greenhouse:cloudflare:8248635",
+        "ashby:replit:2b296184-4ef9-4587-98ec-cd20f39e003e"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:elastic:8018328",
+      "position": "Elastic Consulting Architect - Public Sector",
+      "company": "Elastic",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "greenhouse:elastic:8018328",
+        "greenhouse:elastic:8377579",
+        "greenhouse:elastic:8411319",
+        "greenhouse:elastic:8153274",
+        "greenhouse:elastic:8068023"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:samsara:8288474",
+      "position": "Sr. People Partner",
+      "company": "Samsara",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "greenhouse:samsara:8288474",
+        "lever:palantir:99ab8dbd-fd69-4216-8c2a-09a202a1cb17",
+        "greenhouse:pinterest:8410813",
+        "greenhouse:pinterest:8438893",
+        "greenhouse:asana:8326314"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:stripe:8325019",
+      "position": "Japan Sales Manager, Mid Market (Hunter)",
+      "company": "Stripe",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "greenhouse:stripe:8325019",
+        "ashby:harvey:83a438ac-a6f8-4388-983a-ec95155a2604",
+        "greenhouse:datadog:8429584",
+        "greenhouse:elastic:8240077",
+        "greenhouse:datadog:8305959"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:elastic:8138687",
+      "position": "Principal Software Engineer - Performance Tuning - Elasticsearch",
+      "company": "Elastic",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "greenhouse:elastic:8138687",
+        "greenhouse:elastic:8138661",
+        "greenhouse:elastic:8407551",
+        "greenhouse:elastic:8407567",
+        "greenhouse:elastic:8407522"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:lyft:8965930002",
+      "position": "Associate Counsel, Corporate",
+      "company": "Lyft",
+      "rank": 2,
+      "hit_rate_at_1": 0.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "greenhouse:lyft:8966058002",
+        "greenhouse:lyft:8965930002",
+        "greenhouse:lyft:8965928002",
+        "greenhouse:lyft:8966023002",
+        "ashby:harvey:95d7c087-8283-4e17-937d-2ee363ec95ef"
+      ]
+    },
+    {
+      "source_job_id": "ashby:snowflake:9ddf62ba-c9ba-4964-a736-6599a19913df",
+      "position": "Senior Payroll Analyst",
+      "company": "Snowflake",
+      "rank": 3,
+      "hit_rate_at_1": 0.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "greenhouse:mongodb:8201554",
+        "greenhouse:lyft:8921758002",
+        "ashby:snowflake:9ddf62ba-c9ba-4964-a736-6599a19913df",
+        "greenhouse:scaleai:4734728005",
+        "ashby:clickhouse:512881ed-777f-4696-bcf9-cda2269aee70"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:brex:8814626002",
+      "position": "Outbound Sales Development Representative",
+      "company": "Brex",
+      "rank": 5,
+      "hit_rate_at_1": 0.0,
+      "precision_at_3": 0.0,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "ashby:snowflake:c25ed96e-b4cb-4394-a8a0-f613e9ade710",
+        "ashby:harvey:a009e4a8-518e-4d92-a0f4-92f2e2dcee7a",
+        "greenhouse:vercel:5557835004",
+        "greenhouse:okta:7936541",
+        "greenhouse:brex:8814626002"
+      ]
+    },
+    {
+      "source_job_id": "ashby:vanta:ef741fff-829e-4a9b-bca3-932f414db957",
+      "position": "Account Executive, Enterprise",
+      "company": "Vanta",
+      "rank": 4,
+      "hit_rate_at_1": 0.0,
+      "precision_at_3": 0.0,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "greenhouse:scaleai:4646946005",
+        "greenhouse:stripe:7993151",
+        "greenhouse:scaleai:4689917005",
+        "ashby:vanta:ef741fff-829e-4a9b-bca3-932f414db957",
+        "greenhouse:stripe:7930343"
+      ]
+    },
+    {
+      "source_job_id": "ashby:snowflake:adcfbd9c-cd74-42a8-93ba-f0109d8b08f9",
+      "position": "Software Engineering Manager - Data Lake",
+      "company": "Snowflake",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "ashby:snowflake:adcfbd9c-cd74-42a8-93ba-f0109d8b08f9",
+        "greenhouse:datadog:8261861",
+        "greenhouse:datadog:8380309",
+        "greenhouse:databricks:8798198002",
+        "greenhouse:datadog:8403219"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:instacart:8448622",
+      "position": "Sr. MarTech Platform Strategist, Integrated Programs",
+      "company": "Instacart",
+      "rank": 2,
+      "hit_rate_at_1": 0.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "greenhouse:instacart:8448620",
+        "greenhouse:instacart:8448622",
+        "greenhouse:robinhood:8374447",
+        "lever:palantir:e5b8c2f0-aa26-4615-ba92-f4b5c175c112",
+        "lever:palantir:2e193bdf-e668-49c1-ba32-66cc1aa131a4"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:coinbase:8411576",
+      "position": "Brand Partnership Associate - esports, Gaming & Internet Culture",
+      "company": "Coinbase",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "greenhouse:coinbase:8411576",
+        "greenhouse:coinbase:8268156",
+        "ashby:ramp:83e5a0bb-c7c4-4118-9526-0215f260bfc2",
+        "greenhouse:stripe:8283778",
+        "greenhouse:discord:8933480002"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:anthropic:5358096008",
+      "position": "Product Finance & Strategy, Claude Platform, Forecasting & Rhythms",
+      "company": "Anthropic",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "greenhouse:anthropic:5358096008",
+        "greenhouse:anthropic:5311465008",
+        "greenhouse:robinhood:8384079",
+        "ashby:posthog:b0362f5c-ce12-42cd-9e8d-f2d3085b00a0",
+        "greenhouse:coinbase:8318557"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:databricks:8575248002",
+      "position": "Sr. Staff Software Engineer \u2014 Observability, Insights & Governance",
+      "company": "Databricks",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "greenhouse:databricks:8575248002",
+        "lever:palantir:8a95dba1-b814-4243-be14-eba1df340ceb",
+        "greenhouse:robinhood:8412800",
+        "greenhouse:affirm:8040396003",
+        "greenhouse:affirm:8098803003"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:elastic:8446124",
+      "position": "Full Stack Engineer II - Observability",
+      "company": "Elastic",
+      "rank": 2,
+      "hit_rate_at_1": 0.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "greenhouse:elastic:8245848",
+        "greenhouse:elastic:8446124",
+        "greenhouse:elastic:8346198",
+        "ashby:clickhouse:e863d643-244a-422a-b750-292e0a0d555f",
+        "greenhouse:okta:8359929"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:anthropic:5440477008",
+      "position": "Staff + Software Security Engineer, Labs",
+      "company": "Anthropic",
+      "rank": null,
+      "hit_rate_at_1": 0.0,
+      "precision_at_3": 0.0,
+      "recall_at_5": 0.0,
+      "top_5_ids": [
+        "greenhouse:asana:7350641",
+        "greenhouse:duolingo:8935541002",
+        "greenhouse:okta:8325962",
+        "lever:zoox:bdeeba8c-947d-474d-9d90-d788d09d0ce6",
+        "greenhouse:affirm:7719647003"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:okta:8419201",
+      "position": "Customer Success Manager (Tokyo)",
+      "company": "Okta",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "greenhouse:okta:8419201",
+        "ashby:harvey:044ffdc6-2823-41bf-a71d-679e5b9f601c",
+        "ashby:vanta:55f57c1b-7a4b-4fb3-80c7-75f296085de2",
+        "greenhouse:figma:6144873004",
+        "greenhouse:okta:8317558"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:asana:8140029",
+      "position": "Software Engineer, Development Infrastructure",
+      "company": "Asana",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "greenhouse:asana:8140029",
+        "greenhouse:asana:8121619",
+        "greenhouse:databricks:8829029002",
+        "lever:zoox:978e36ef-e8e9-4874-ade6-f33a80e46309",
+        "greenhouse:dropbox:7758123"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:datadog:7729887",
+      "position": "Head of Enterprise Sales, Japan",
+      "company": "Datadog",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "greenhouse:datadog:7729887",
+        "greenhouse:asana:8375265",
+        "ashby:vanta:99412127-8d8d-4d25-9393-73e4c17deef4",
+        "greenhouse:datadog:8429065",
+        "greenhouse:databricks:8493722002"
+      ]
+    },
+    {
+      "source_job_id": "ashby:posthog:0be1b52c-2401-4ae2-b7fc-5d018c1ff96f",
+      "position": "Technical Customer Success Manager - EMEA",
+      "company": "PostHog",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "ashby:posthog:0be1b52c-2401-4ae2-b7fc-5d018c1ff96f",
+        "ashby:harvey:e04146f6-f79a-4023-9523-fe691038b330",
+        "ashby:harvey:613a1bee-fe4f-493b-9afd-6a119155faa7",
+        "ashby:harvey:e22b1e1c-2d67-469b-b112-729132215d62",
+        "ashby:vanta:00e1dec2-f1a9-40ca-88d2-ff175a63b54d"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:nuro:8227642",
+      "position": "Assistant General Counsel, Employment",
+      "company": "Nuro",
+      "rank": 3,
+      "hit_rate_at_1": 0.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "greenhouse:reddit:8148089",
+        "greenhouse:databricks:8922120002",
+        "greenhouse:nuro:8227642",
+        "greenhouse:robinhood:7997547",
+        "greenhouse:robinhood:8093267"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:gitlab:8922427002",
+      "position": "Backend Engineer, Source Code: Repository Services (Ruby)",
+      "company": "GitLab",
+      "rank": 2,
+      "hit_rate_at_1": 0.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "greenhouse:gitlab:8912709002",
+        "greenhouse:gitlab:8922427002",
+        "ashby:perplexity:94ccf41e-d3e1-41aa-9569-c3bcbffc4184",
+        "ashby:harvey:66a13783-3073-4474-8dad-90f4146885ef",
+        "ashby:openai:621bb104-9daa-4c9e-949a-03d5730334e8"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:mongodb:8206794",
+      "position": "Staff Engineer",
+      "company": "MongoDB",
+      "rank": null,
+      "hit_rate_at_1": 0.0,
+      "precision_at_3": 0.0,
+      "recall_at_5": 0.0,
+      "top_5_ids": [
+        "greenhouse:affirm:7719647003",
+        "greenhouse:affirm:7719649003",
+        "remoteok:remoteok:1138799",
+        "greenhouse:asana:7964420",
+        "greenhouse:pinterest:8336944"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:airbnb:8311558",
+      "position": "Senior Counsel, Product Privacy",
+      "company": "Airbnb",
+      "rank": 3,
+      "hit_rate_at_1": 0.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "ashby:cohere:0bc4957d-5504-417f-89d3-65cd3c843ac1",
+        "greenhouse:affirm:8207048003",
+        "greenhouse:airbnb:8311558",
+        "greenhouse:gusto:8260696",
+        "greenhouse:gusto:8407340"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:mongodb:8438104",
+      "position": "Senior Information Security Analyst",
+      "company": "MongoDB",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "greenhouse:mongodb:8438104",
+        "greenhouse:mongodb:8264766",
+        "lever:palantir:144f32bc-21e5-42bd-9710-7165a22d51e1",
+        "greenhouse:samsara:8223369",
+        "lever:palantir:bc803bd5-7793-452d-9ae5-9301ee24615a"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:airbnb:8316130",
+      "position": "Manager, Engineering, Dev AI",
+      "company": "Airbnb",
+      "rank": 23,
+      "hit_rate_at_1": 0.0,
+      "precision_at_3": 0.0,
+      "recall_at_5": 0.0,
+      "top_5_ids": [
+        "greenhouse:scaleai:4732365005",
+        "ashby:harvey:bc479bb5-445f-4e9f-a0bc-d2e1bab03947",
+        "greenhouse:scaleai:4743438005",
+        "ashby:harvey:5a27de6d-c40e-4504-92f3-e116cd3518b0",
+        "ashby:harvey:f2ac5239-c7a1-4b0a-bbf3-c8f6b836a2d6"
+      ]
+    },
+    {
+      "source_job_id": "remoteok:remoteok:1138883",
+      "position": "Executive Business Partner (Executive Assistant)",
+      "company": "The Nielsen Company",
+      "rank": 6,
+      "hit_rate_at_1": 0.0,
+      "precision_at_3": 0.0,
+      "recall_at_5": 0.0,
+      "top_5_ids": [
+        "greenhouse:scaleai:4760224005",
+        "greenhouse:waymo:8144694",
+        "greenhouse:lyft:8965932002",
+        "greenhouse:okta:8336985",
+        "greenhouse:mongodb:8352883"
+      ]
+    },
+    {
+      "source_job_id": "ashby:supabase:a9ad80ae-4514-41c0-8062-35963d33748e",
+      "position": "Product Manager - Postgres",
+      "company": "Supabase",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "ashby:supabase:a9ad80ae-4514-41c0-8062-35963d33748e",
+        "ashby:clickhouse:e30864bd-e36d-483f-8de2-a95d4aa3db26",
+        "ashby:supabase:bd5ce178-84c9-469e-89f4-493c21b50622",
+        "ashby:supabase:c20228c2-45ff-4b77-ab77-906f39a06ca3",
+        "ashby:posthog:3c592b84-8b34-4ae4-ae23-cadce8f2212d"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:scaleai:4730306005",
+      "position": "GenAI Compliance Operations & Programs Associate",
+      "company": "Scale AI",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "greenhouse:scaleai:4730306005",
+        "greenhouse:scaleai:4761121005",
+        "ashby:openai:6b8c6731-9bf0-4a0a-8e2f-46662f5a5073",
+        "ashby:openai:fcfc366b-354d-4604-9fc3-ede92e531a61",
+        "ashby:openai:e90ef6c6-f010-431b-85f4-398cc49459e2"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:databricks:8407895002",
+      "position": "Senior Manager - Technical Solutions (Big Data / AI)",
+      "company": "Databricks",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "greenhouse:databricks:8407895002",
+        "greenhouse:databricks:7845325002",
+        "greenhouse:elastic:8011779",
+        "greenhouse:okta:8094082",
+        "greenhouse:scaleai:4758383005"
+      ]
+    },
+    {
+      "source_job_id": "ashby:posthog:2a78f2f8-4fd3-413b-9c7d-55db568e68c1",
+      "position": "Revenue Accounting Manager",
+      "company": "PostHog",
+      "rank": 44,
+      "hit_rate_at_1": 0.0,
+      "precision_at_3": 0.0,
+      "recall_at_5": 0.0,
+      "top_5_ids": [
+        "greenhouse:mongodb:8201521",
+        "greenhouse:elastic:8244496",
+        "greenhouse:scaleai:4751693005",
+        "lever:palantir:678d05bc-ea79-45ad-bdce-7a06a7cd9a54",
+        "lever:palantir:14dbdeb9-1537-4ccf-83ac-608287efa00f"
+      ]
+    },
+    {
+      "source_job_id": "ashby:notion:576401b9-66e7-4407-a9e2-8aafaa590082",
+      "position": "Lifecycle Marketing Manager, Campaign Strategy & Execution",
+      "company": "Notion",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "ashby:notion:576401b9-66e7-4407-a9e2-8aafaa590082",
+        "greenhouse:lyft:8927736002",
+        "greenhouse:lyft:8623242002",
+        "ashby:clickhouse:4c4977fe-55eb-4605-be00-6ef9a9746ee1",
+        "greenhouse:databricks:8943066002"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:dropbox:8430106",
+      "position": "Strategic Account Executive, DBX Platform",
+      "company": "Dropbox",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "greenhouse:dropbox:8430106",
+        "greenhouse:elastic:8259843",
+        "ashby:harvey:c34ee114-fd2d-4507-9888-711397e037bd",
+        "ashby:clickhouse:87be5888-afac-4871-93e5-c1444db52afb",
+        "greenhouse:okta:8289602"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:robinhood:8114730",
+      "position": "Staff Android Engineer",
+      "company": "Robinhood",
+      "rank": 18,
+      "hit_rate_at_1": 0.0,
+      "precision_at_3": 0.0,
+      "recall_at_5": 0.0,
+      "top_5_ids": [
+        "greenhouse:okta:8236508",
+        "greenhouse:anthropic:4899511008",
+        "greenhouse:pinterest:8400917",
+        "greenhouse:asana:7964388",
+        "greenhouse:okta:8359831"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:reddit:8049762",
+      "position": "Staff Technical Program Manager",
+      "company": "Reddit",
+      "rank": 4,
+      "hit_rate_at_1": 0.0,
+      "precision_at_3": 0.0,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "greenhouse:okta:8411878",
+        "greenhouse:pinterest:8458036",
+        "greenhouse:mongodb:8355201",
+        "greenhouse:reddit:8049762",
+        "greenhouse:mongodb:8399041"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:figma:5783377004",
+      "position": "Solutions Consultant, Enterprise",
+      "company": "Figma",
+      "rank": 2,
+      "hit_rate_at_1": 0.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "ashby:ramp:29b679a8-9990-48c1-b91e-001c566ced27",
+        "greenhouse:figma:5783377004",
+        "remoteok:remoteok:1138795",
+        "ashby:notion:f5f95c45-7a2b-4abd-9875-f64dfbc89342",
+        "greenhouse:okta:8051063"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:databricks:8948986002",
+      "position": "Industry Executive, Intel Community (AI Transformation)",
+      "company": "Databricks",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "greenhouse:databricks:8948986002",
+        "ashby:snowflake:b4ea4160-e57e-4604-9329-5398b94de202",
+        "ashby:openai:8d332d03-1f38-40e3-85be-b4c99231a896",
+        "ashby:snowflake:4f5cafd6-c780-424b-8d69-acd683b3c1fd",
+        "ashby:snowflake:2c1ede0e-02c9-4f74-b084-fc1f5ccd83e2"
+      ]
+    },
+    {
+      "source_job_id": "ashby:clickhouse:20545015-18e8-4dc4-a779-0cc1d669c17c",
+      "position": "Core Software Engineer (C++) - Remote",
+      "company": "ClickHouse",
+      "rank": 3,
+      "hit_rate_at_1": 0.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "ashby:clickhouse:368bda6e-28bf-43ff-b2ec-3e3a6ad66a8d",
+        "ashby:clickhouse:eb0f2127-9dd0-4a3b-8f7d-f0d4f728312c",
+        "ashby:clickhouse:20545015-18e8-4dc4-a779-0cc1d669c17c",
+        "ashby:clickhouse:cbbb4347-341f-4100-8241-2d317ae7effe",
+        "greenhouse:okta:8463503"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:stripe:8176726",
+      "position": "Sales Manager, Enterprise, DACH",
+      "company": "Stripe",
+      "rank": 2,
+      "hit_rate_at_1": 0.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "greenhouse:mongodb:8406025",
+        "greenhouse:stripe:8176726",
+        "greenhouse:reddit:8456316",
+        "greenhouse:asana:8470512",
+        "greenhouse:samsara:8417297"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:discord:8953922002",
+      "position": "Senior Developer Advocate, Gaming Advertising",
+      "company": "Discord",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "greenhouse:discord:8953922002",
+        "greenhouse:discord:8950137002",
+        "greenhouse:elastic:8237783",
+        "greenhouse:elastic:8240000",
+        "greenhouse:datadog:8418089"
+      ]
+    },
+    {
+      "source_job_id": "lever:zoox:9f30b1a9-9637-431b-ad46-83ba696108bd",
+      "position": "Staff Logistics Engineer",
+      "company": "Zoox",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "lever:zoox:9f30b1a9-9637-431b-ad46-83ba696108bd",
+        "remoteok:remoteok:1138799",
+        "greenhouse:affirm:7719647003",
+        "greenhouse:affirm:7719649003",
+        "greenhouse:lyft:8971149002"
+      ]
+    },
+    {
+      "source_job_id": "ashby:harvey:0eeba998-e84a-4f37-a8f5-2ddd7399bd50",
+      "position": "GTM Strategy & Operations, EMEA",
+      "company": "Harvey",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "ashby:harvey:0eeba998-e84a-4f37-a8f5-2ddd7399bd50",
+        "ashby:harvey:dd56ec18-3c16-42e0-89c1-2348b25c1a98",
+        "greenhouse:scaleai:4740043005",
+        "ashby:harvey:963c030b-8f61-4fd9-bb4c-f3f45a4ed594",
+        "ashby:vanta:c6090572-cbca-4b11-810e-127bf0183abf"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:affirm:8219403003",
+      "position": "Client Success Support Specialist II",
+      "company": "Affirm",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "greenhouse:affirm:8219403003",
+        "greenhouse:affirm:8219412003",
+        "ashby:perplexity:9a570310-305d-4f4e-9807-b8862b31194b",
+        "ashby:perplexity:fdc2ea75-c198-4a9e-9c0a-df835ed61ed0",
+        "ashby:harvey:0d750bf9-d3f2-4816-9e28-23d12a0ef2e2"
+      ]
+    },
+    {
+      "source_job_id": "ashby:ramp:8086c65e-b4cc-4bdd-8f1f-5bdf03130ff4",
+      "position": "Customer Activation Manager | Mid-Market",
+      "company": "Ramp",
+      "rank": 2,
+      "hit_rate_at_1": 0.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "ashby:ramp:6a508863-352b-4f39-b299-5a3b6693605a",
+        "ashby:ramp:8086c65e-b4cc-4bdd-8f1f-5bdf03130ff4",
+        "ashby:ramp:a4ecdd59-e379-4841-9bd3-c3f1f86da008",
+        "ashby:ramp:498d0fa0-d6e2-4755-9004-736dcae47d81",
+        "ashby:ramp:ab74a687-4545-47c9-870d-bfd7e7cde576"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:gitlab:8957104002",
+      "position": "Principal Revenue Strategist",
+      "company": "GitLab",
+      "rank": 2,
+      "hit_rate_at_1": 0.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "remoteok:remoteok:1138794",
+        "greenhouse:gitlab:8957104002",
+        "greenhouse:affirm:7871086003",
+        "greenhouse:asana:8227264",
+        "greenhouse:scaleai:4741087005"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:scaleai:4713597005",
+      "position": "Senior Data Engineer, Public Sector",
+      "company": "Scale AI",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "greenhouse:scaleai:4713597005",
+        "greenhouse:datadog:8377133",
+        "ashby:snowflake:daca5e0a-7f36-44f5-98d6-73a7e54e2cb2",
+        "greenhouse:scaleai:4729899005",
+        "greenhouse:databricks:8811715002"
+      ]
+    },
+    {
+      "source_job_id": "lever:veeva:8b5ce89e-5d8f-49b2-b9cb-1c89a01eee5d",
+      "position": "Business Consultant - Commercial",
+      "company": "Veeva Systems",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "lever:veeva:8b5ce89e-5d8f-49b2-b9cb-1c89a01eee5d",
+        "lever:veeva:121aa1e6-e66c-4144-afb3-1a25869c0e6a",
+        "lever:veeva:4413f08b-6fc8-488f-816e-6782bfc42d65",
+        "lever:veeva:2e06c51d-0e14-40f1-9d7f-6aa4b193d69d",
+        "lever:veeva:5c7a8b6b-485d-44de-afb9-8a39fd451a1c"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:elastic:8174948",
+      "position": "Senior Software Developer - Query Engine, Database Internals - Elasticsearch",
+      "company": "Elastic",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "greenhouse:elastic:8174948",
+        "greenhouse:elastic:8418949",
+        "greenhouse:elastic:8418952",
+        "greenhouse:elastic:8476465",
+        "greenhouse:elastic:8066493"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:reddit:8367400",
+      "position": "Product Manager, AI Foundations",
+      "company": "Reddit",
+      "rank": 8,
+      "hit_rate_at_1": 0.0,
+      "precision_at_3": 0.0,
+      "recall_at_5": 0.0,
+      "top_5_ids": [
+        "greenhouse:coinbase:8351165",
+        "ashby:perplexity:7f880194-7276-4b46-8a50-58b48da8882e",
+        "ashby:clickhouse:27ef5c5a-d73d-4320-9ab4-bd86044ff9a3",
+        "ashby:clickhouse:9758b742-f787-47ff-8f42-c0402c5cc64f",
+        "greenhouse:scaleai:4644742005"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:anthropic:5366882008",
+      "position": "Recruiter, GTM",
+      "company": "Anthropic",
+      "rank": 12,
+      "hit_rate_at_1": 0.0,
+      "precision_at_3": 0.0,
+      "recall_at_5": 0.0,
+      "top_5_ids": [
+        "ashby:perplexity:4614796c-27b7-4b7f-8ccd-3711c99358d9",
+        "greenhouse:mongodb:8403443",
+        "greenhouse:mongodb:8412006",
+        "ashby:ramp:72ba7873-254f-45dc-9e7b-595c9d1f8acf",
+        "greenhouse:mongodb:8398664"
+      ]
+    },
+    {
+      "source_job_id": "ashby:snowflake:117e5dc0-6191-43f2-8e05-863d405da289",
+      "position": "Senior Manager, Product Data Science",
+      "company": "Snowflake",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "ashby:snowflake:117e5dc0-6191-43f2-8e05-863d405da289",
+        "greenhouse:datadog:7583609",
+        "ashby:snowflake:b9b85c1d-0760-4e28-9dfe-41724c8335a1",
+        "greenhouse:duolingo:8675670002",
+        "greenhouse:gitlab:8922062002"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:stripe:8354566",
+      "position": "AMER Data Analyst - Sales Strategy and Operations",
+      "company": "Stripe",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "greenhouse:stripe:8354566",
+        "ashby:openai:6bddd87a-0aed-415e-86f0-eccb7dbd32f7",
+        "ashby:openai:1be72f46-cbf0-4039-9b62-615b6238cdac",
+        "greenhouse:okta:7860180",
+        "ashby:notion:20490f51-73af-402e-b25c-47ee10b9b055"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:datadog:8378768",
+      "position": "Manager I, Engineering - Observability Pipelines",
+      "company": "Datadog",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "greenhouse:datadog:8378768",
+        "greenhouse:figma:5807963004",
+        "greenhouse:pinterest:8399949",
+        "greenhouse:mongodb:8334108",
+        "greenhouse:databricks:8575248002"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:stripe:8404115",
+      "position": "Staff Software Engineer, Mobile Development Productivity",
+      "company": "Stripe",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "greenhouse:stripe:8404115",
+        "greenhouse:asana:8212172",
+        "greenhouse:stripe:8474306",
+        "greenhouse:coinbase:8241752",
+        "greenhouse:asana:7964388"
+      ]
+    },
+    {
+      "source_job_id": "lever:zoox:a5483274-c09e-4338-b2e4-cf0b373655d1",
+      "position": "Senior/Staff Technical Program Manager - Process and Tools",
+      "company": "Zoox",
+      "rank": 2,
+      "hit_rate_at_1": 0.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "greenhouse:pinterest:8458036",
+        "lever:zoox:a5483274-c09e-4338-b2e4-cf0b373655d1",
+        "greenhouse:okta:8411878",
+        "greenhouse:reddit:8049762",
+        "lever:zoox:20289d99-c867-4022-85a3-0c5a69a04faf"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:anthropic:5223093008",
+      "position": "Engineering Manager, Research Productivity",
+      "company": "Anthropic",
+      "rank": 4,
+      "hit_rate_at_1": 0.0,
+      "precision_at_3": 0.0,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "ashby:snowflake:22344641-a2c9-4b19-8068-c6e0e80ac4e1",
+        "greenhouse:scaleai:4718431005",
+        "greenhouse:scaleai:4732365005",
+        "greenhouse:anthropic:5223093008",
+        "greenhouse:pinterest:8015504"
+      ]
+    },
+    {
+      "source_job_id": "remoteok:remoteok:1138879",
+      "position": "Revenue Operations Analyst",
+      "company": "QAD, Inc.",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "remoteok:remoteok:1138879",
+        "greenhouse:dropbox:8366661",
+        "greenhouse:samsara:8400938",
+        "greenhouse:samsara:8400940",
+        "greenhouse:databricks:8922724002"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:vercel:6248603004",
+      "position": "Manager, Startup Sales - Install Base",
+      "company": "Vercel",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "greenhouse:vercel:6248603004",
+        "ashby:clickhouse:131e04f8-04da-4f15-b39d-5d21c1ec6c31",
+        "greenhouse:coinbase:8350767",
+        "greenhouse:figma:5996930004",
+        "greenhouse:mongodb:8036348"
+      ]
+    },
+    {
+      "source_job_id": "lever:palantir:5174e95b-2e0a-46f8-8db7-e2c837a0ac94",
+      "position": "Site Reliability Operations Analyst - Commercial",
+      "company": "Palantir",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "lever:palantir:5174e95b-2e0a-46f8-8db7-e2c837a0ac94",
+        "lever:palantir:2da72708-a7b0-4178-9cb2-6b009eb6e07f",
+        "greenhouse:scaleai:4725133005",
+        "greenhouse:okta:8242984",
+        "greenhouse:okta:7963271"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:coinbase:8319444",
+      "position": "Security Engineer, Corporate Security",
+      "company": "Coinbase",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "greenhouse:coinbase:8319444",
+        "greenhouse:coinbase:8319448",
+        "greenhouse:samsara:8223369",
+        "ashby:perplexity:4c316774-abea-47d9-b681-5fdc005e4229",
+        "lever:palantir:1e77a5e8-9843-4516-a186-7c24f0ff07a0"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:affirm:7701909003",
+      "position": "Manager, Software Engineering (Resilience Engineering)",
+      "company": "Affirm",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "greenhouse:affirm:7701909003",
+        "greenhouse:affirm:7701911003",
+        "greenhouse:affirm:7719647003",
+        "greenhouse:affirm:7719649003",
+        "ashby:replit:226d0562-2420-4991-ac18-23c827ed119c"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:scaleai:4749989005",
+      "position": "Growth Program Manager",
+      "company": "Scale AI",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "greenhouse:scaleai:4749989005",
+        "greenhouse:scaleai:4720969005",
+        "greenhouse:mongodb:8265973",
+        "greenhouse:scaleai:4761957005",
+        "ashby:perplexity:b349ec0e-be02-47b0-8595-8de0dbb074c5"
+      ]
+    },
+    {
+      "source_job_id": "lever:zoox:2f859d8b-3723-4d46-9517-24470f0a1c6c",
+      "position": "Shift / Team Lead, Fusion Center Operations (3rd Shift)",
+      "company": "Zoox",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "lever:zoox:2f859d8b-3723-4d46-9517-24470f0a1c6c",
+        "lever:zoox:714021f6-b6fe-48c6-bd0c-cc579ee938b9",
+        "lever:zoox:71070011-0edd-4911-af8f-feec6a8a8f2d",
+        "lever:zoox:d2e5385e-4ea1-41eb-8160-15bab47aad91",
+        "lever:zoox:631d12c7-b8fb-403d-9f5b-c2690a1c6a01"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:reddit:8122887",
+      "position": "Principal UX Engineer, Ads",
+      "company": "Reddit",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "greenhouse:reddit:8122887",
+        "greenhouse:reddit:8194576",
+        "greenhouse:reddit:8440092",
+        "greenhouse:pinterest:8386360",
+        "greenhouse:reddit:8240716"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:databricks:8662803002",
+      "position": "Director, Field Engineering Emerging Enterprises & Startups",
+      "company": "Databricks",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "greenhouse:databricks:8662803002",
+        "greenhouse:databricks:8397552002",
+        "greenhouse:databricks:8476403002",
+        "greenhouse:databricks:8586534002",
+        "ashby:snowflake:43c2b225-e3fd-4706-a66f-154dd6a23025"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:instacart:8412533",
+      "position": "Director, Technical Program Management",
+      "company": "Instacart",
+      "rank": 2,
+      "hit_rate_at_1": 0.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "greenhouse:okta:8411878",
+        "greenhouse:instacart:8412533",
+        "greenhouse:instacart:8412535",
+        "greenhouse:reddit:8049762",
+        "greenhouse:mongodb:8355201"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:stripe:8128744",
+      "position": "Software Engineer, New Grad",
+      "company": "Stripe",
+      "rank": null,
+      "hit_rate_at_1": 0.0,
+      "precision_at_3": 0.0,
+      "recall_at_5": 0.0,
+      "top_5_ids": [
+        "greenhouse:scaleai:4730836005",
+        "greenhouse:scaleai:4730851005",
+        "greenhouse:scaleai:4736426005",
+        "ashby:notion:e32799d2-8ef8-4803-8189-c72514afa816",
+        "lever:palantir:15844944-fb69-4b57-9531-e988650b20c6"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:robinhood:8265130",
+      "position": "Principal Creative Director, Design Systems",
+      "company": "Robinhood",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "greenhouse:robinhood:8265130",
+        "greenhouse:dropbox:8417461",
+        "greenhouse:figma:6251950004",
+        "ashby:perplexity:35eb74aa-63e6-485a-a1da-061d4004ab50",
+        "ashby:ramp:baa94095-c976-46d0-8d18-25a951950714"
+      ]
+    },
+    {
+      "source_job_id": "ashby:ramp:4f76ae92-2fe6-41ed-bc4e-0efae2733b57",
+      "position": "Account Executive, Stack",
+      "company": "Ramp",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "ashby:ramp:4f76ae92-2fe6-41ed-bc4e-0efae2733b57",
+        "ashby:snowflake:98f2f7e1-47fc-4146-9f72-88d68d7e2c0f",
+        "ashby:snowflake:9352f022-cd36-4ece-9111-6649350a2e0c",
+        "ashby:snowflake:b66fedf3-1202-4ff1-8830-eb92d91b8db8",
+        "greenhouse:dropbox:8433783"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:scaleai:4741462005",
+      "position": "Field Marketing & Events Manager",
+      "company": "Scale AI",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "greenhouse:scaleai:4741462005",
+        "greenhouse:dropbox:8411746",
+        "ashby:harvey:78a901c0-e6be-4b02-aea6-093b701a84cf",
+        "ashby:perplexity:d7e05546-4d42-4f1a-8ccd-c95d2519f5f6",
+        "ashby:harvey:c8a58117-489a-4797-8ea7-bb383cd7815b"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:okta:8401257",
+      "position": "Senior Software Engineer",
+      "company": "Okta",
+      "rank": 66,
+      "hit_rate_at_1": 0.0,
+      "precision_at_3": 0.0,
+      "recall_at_5": 0.0,
+      "top_5_ids": [
+        "ashby:snowflake:6aa02c13-d9db-4624-b4ce-cc467562e2ed",
+        "ashby:snowflake:5db01aa4-92eb-4796-bd7e-446ea98402f2",
+        "ashby:clickhouse:b196cca6-6cb3-4019-8d0f-1eaa7850bc07",
+        "greenhouse:affirm:7799933003",
+        "greenhouse:affirm:7799935003"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:airbnb:8346184",
+      "position": "Senior Manager, Public Policy, Pacific Northwest",
+      "company": "Airbnb",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "greenhouse:airbnb:8346184",
+        "greenhouse:airbnb:8337229",
+        "greenhouse:samsara:8141744",
+        "greenhouse:mongodb:8412160",
+        "greenhouse:lyft:8977408002"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:stripe:8233889",
+      "position": "Offensive Security Engineer",
+      "company": "Stripe",
+      "rank": 2,
+      "hit_rate_at_1": 0.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "greenhouse:okta:8281124",
+        "greenhouse:stripe:8233889",
+        "ashby:perplexity:69fd6a56-0050-44f7-9ed2-2c3a7320908d",
+        "ashby:snowflake:d37ea59f-e077-427a-9839-44cee182f1f7",
+        "greenhouse:dropbox:8328573"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:gitlab:8950794002",
+      "position": "Junior Talent Operations Specialist",
+      "company": "GitLab",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "greenhouse:gitlab:8950794002",
+        "ashby:clickhouse:4189ca97-c383-4d3a-af52-be7f2bfd2137",
+        "greenhouse:duolingo:8935389002",
+        "greenhouse:gitlab:8949468002",
+        "greenhouse:mongodb:8281527"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:affirm:8013442003",
+      "position": "Senior Software Engineer, Backend (Lakehouse Infra)",
+      "company": "Affirm",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "greenhouse:affirm:8013442003",
+        "greenhouse:affirm:8013444003",
+        "greenhouse:affirm:8199161003",
+        "greenhouse:affirm:8199163003",
+        "greenhouse:databricks:8012803002"
+      ]
+    },
+    {
+      "source_job_id": "lever:zoox:7b20b929-d9a4-4995-a472-16cd4925a877",
+      "position": "PhD Software Engineer Intern, Autonomy Software [Summer 2027]",
+      "company": "Zoox",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "lever:zoox:7b20b929-d9a4-4995-a472-16cd4925a877",
+        "greenhouse:scaleai:4730845005",
+        "lever:zoox:8b32157b-ab44-4078-85ea-1d8d7b747a20",
+        "greenhouse:datadog:8114161",
+        "lever:zoox:1e4756a9-74a7-4406-b5d5-6c708db9d92d"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:pinterest:8214788",
+      "position": "Solutions Engineer Intern 2027 (USA)",
+      "company": "Pinterest",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "greenhouse:pinterest:8214788",
+        "greenhouse:pinterest:8138039",
+        "greenhouse:pinterest:8443069",
+        "greenhouse:pinterest:8138097",
+        "greenhouse:pinterest:8138034"
+      ]
+    },
+    {
+      "source_job_id": "ashby:harvey:099c04d5-4e8e-4bd2-9e39-2a8c4aaffce0",
+      "position": "Legal Engineer (Transactional or In-house)",
+      "company": "Harvey",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "ashby:harvey:099c04d5-4e8e-4bd2-9e39-2a8c4aaffce0",
+        "ashby:harvey:acd2604b-426a-4d2f-bcd3-e57f66f8d470",
+        "ashby:harvey:ab6790b4-11b5-4a1f-8e92-c572eb18a9f0",
+        "ashby:harvey:ec9e2cd5-af31-4f9c-8b12-d2088a83753a",
+        "ashby:harvey:fd3eee99-2c94-4127-8b82-3582a79cd418"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:okta:7544049",
+      "position": "Senior Growth Manager, Free Trial",
+      "company": "Okta",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "greenhouse:okta:7544049",
+        "greenhouse:samsara:7993670",
+        "greenhouse:elastic:8416659",
+        "greenhouse:reddit:8446546",
+        "greenhouse:robinhood:8464138"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:scaleai:4730836005",
+      "position": "Software Engineer - New Grad",
+      "company": "Scale AI",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "greenhouse:scaleai:4730836005",
+        "greenhouse:scaleai:4730851005",
+        "greenhouse:scaleai:4736426005",
+        "ashby:notion:e32799d2-8ef8-4803-8189-c72514afa816",
+        "lever:palantir:15844944-fb69-4b57-9531-e988650b20c6"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:okta:8236530",
+      "position": "Staff Software Engineer, Lifecycle Management",
+      "company": "Okta",
+      "rank": 72,
+      "hit_rate_at_1": 0.0,
+      "precision_at_3": 0.0,
+      "recall_at_5": 0.0,
+      "top_5_ids": [
+        "greenhouse:pinterest:8400917",
+        "greenhouse:affirm:7719647003",
+        "greenhouse:affirm:7719649003",
+        "greenhouse:asana:7964388",
+        "ashby:vanta:e4e1f472-5113-4cd0-b8f9-dd10af087f5d"
+      ]
+    },
+    {
+      "source_job_id": "ashby:elevenlabs:b380fb97-bb18-46a5-91db-5132e6693e93",
+      "position": "Android Engineer - Creative App",
+      "company": "ElevenLabs",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "ashby:elevenlabs:b380fb97-bb18-46a5-91db-5132e6693e93",
+        "ashby:openai:5a1a0c32-0b82-482a-8149-e6b096c3e732",
+        "greenhouse:reddit:8318903",
+        "ashby:notion:d82a0b31-59b8-4699-ae8d-6fb3fe47518c",
+        "greenhouse:anthropic:4899511008"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:coinbase:8460723",
+      "position": "Screening Manager",
+      "company": "Coinbase",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "greenhouse:coinbase:8460723",
+        "greenhouse:airbnb:7862109",
+        "ashby:openai:6fbb72e6-1d69-4863-aaf3-3c5830e49e8a",
+        "ashby:openai:7f925a0c-c808-40ab-8daf-bbd5ea2aae2b",
+        "ashby:openai:d6870f09-938d-4fc8-bdbe-7f557b3c659c"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:okta:7860180",
+      "position": "Sales Strategy & Operations Manager, ANZ",
+      "company": "Okta",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "greenhouse:okta:7860180",
+        "greenhouse:anthropic:5475156008",
+        "greenhouse:anthropic:5473344008",
+        "ashby:notion:20490f51-73af-402e-b25c-47ee10b9b055",
+        "ashby:harvey:ba1dd03d-f8fa-4097-8aa1-757fe17b2166"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:stripe:8315943",
+      "position": "Product Operations Manager",
+      "company": "Stripe",
+      "rank": 6,
+      "hit_rate_at_1": 0.0,
+      "precision_at_3": 0.0,
+      "recall_at_5": 0.0,
+      "top_5_ids": [
+        "ashby:openai:0dc614c9-4eec-475f-b215-5480fe41317a",
+        "greenhouse:asana:8375542",
+        "lever:zoox:9794061d-dde9-42d1-996a-8e21d5ac2433",
+        "greenhouse:stripe:8435342",
+        "ashby:harvey:be87aefc-9e03-4294-a86f-a4c5e9fddb44"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:nuro:5401358",
+      "position": "Senior Software Engineer, Simulation",
+      "company": "Nuro",
+      "rank": null,
+      "hit_rate_at_1": 0.0,
+      "precision_at_3": 0.0,
+      "recall_at_5": 0.0,
+      "top_5_ids": [
+        "lever:zoox:17553007-7510-462d-b51f-be00606f7265",
+        "ashby:snowflake:5db01aa4-92eb-4796-bd7e-446ea98402f2",
+        "ashby:clickhouse:b196cca6-6cb3-4019-8d0f-1eaa7850bc07",
+        "ashby:snowflake:6aa02c13-d9db-4624-b4ce-cc467562e2ed",
+        "lever:palantir:88f8f593-af1f-4d27-9042-454c24a64d3f"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:coinbase:8175363",
+      "position": "Acceleration Programs Intern",
+      "company": "Coinbase",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "greenhouse:coinbase:8175363",
+        "greenhouse:lyft:8797376002",
+        "greenhouse:lyft:8767710002",
+        "greenhouse:lyft:8843341002",
+        "lever:zoox:7ff6f68a-52bd-48ab-87d4-029bcc43fa9f"
+      ]
+    },
+    {
+      "source_job_id": "ashby:snowflake:be98e986-1fef-4ea9-8921-442137354ed8",
+      "position": "AI/ML Consulting Manager",
+      "company": "Snowflake",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "ashby:snowflake:be98e986-1fef-4ea9-8921-442137354ed8",
+        "ashby:openai:8caa3654-aa0e-48f3-a231-5e9dc276253d",
+        "greenhouse:scaleai:4618046005",
+        "ashby:snowflake:b7dc65f3-e27f-4309-9350-ad3f96a32e44",
+        "ashby:clickhouse:27ef5c5a-d73d-4320-9ab4-bd86044ff9a3"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:brex:8871548002",
+      "position": "Senior Software Engineer, Product",
+      "company": "Brex",
+      "rank": null,
+      "hit_rate_at_1": 0.0,
+      "precision_at_3": 0.0,
+      "recall_at_5": 0.0,
+      "top_5_ids": [
+        "ashby:snowflake:6aa02c13-d9db-4624-b4ce-cc467562e2ed",
+        "ashby:harvey:50a8df2a-c50e-4326-ae90-0c9f8ee0cf1d",
+        "ashby:clickhouse:9a84365b-a447-42f0-8aa0-2deb2170d9f8",
+        "greenhouse:dropbox:6330333",
+        "greenhouse:affirm:7799933003"
+      ]
+    },
+    {
+      "source_job_id": "ashby:supabase:9073c0cd-2545-473a-b2ac-63e4615c69b5",
+      "position": "Platform Engineer, Managed Postgres",
+      "company": "Supabase",
+      "rank": 2,
+      "hit_rate_at_1": 0.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "ashby:clickhouse:34b4407c-b902-4745-9437-e25f9707bd9b",
+        "ashby:supabase:9073c0cd-2545-473a-b2ac-63e4615c69b5",
+        "ashby:clickhouse:c832d609-ec6c-4f0f-8808-269e804846b6",
+        "ashby:supabase:e1880633-5d58-4f38-833e-1bdef24d0bf9",
+        "ashby:supabase:6c9de03c-e289-4612-9045-492985d0274b"
+      ]
+    },
+    {
+      "source_job_id": "ashby:snowflake:357d22a5-666d-476d-9f39-a5d5c120dbab",
+      "position": "Senior Solution Engineer - Acquisition",
+      "company": "Snowflake",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "ashby:snowflake:357d22a5-666d-476d-9f39-a5d5c120dbab",
+        "ashby:snowflake:d136f868-6f3a-4e22-9cad-a6e95348e407",
+        "ashby:snowflake:c9ce6380-f9e3-48a5-90a7-17a1722904e0",
+        "greenhouse:okta:8094082",
+        "greenhouse:affirm:8201457003"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:waymo:8375524",
+      "position": "Vehicle Outbound Logistics Manager, UK",
+      "company": "Waymo",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "greenhouse:waymo:8375524",
+        "lever:zoox:cb334597-ba6b-4d39-ba50-035c3a359c8e",
+        "lever:zoox:9f30b1a9-9637-431b-ad46-83ba696108bd",
+        "lever:zoox:3311fa70-55d1-4b38-9aef-295a0cbb460d",
+        "lever:zoox:48a7c3a9-3d0a-4b15-8a18-5ed786298316"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:mongodb:8327081",
+      "position": "Product Manager, S2P",
+      "company": "MongoDB",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "greenhouse:mongodb:8327081",
+        "greenhouse:duolingo:8827944002",
+        "greenhouse:duolingo:8675670002",
+        "greenhouse:asana:8318702",
+        "ashby:supabase:a9ad80ae-4514-41c0-8062-35963d33748e"
+      ]
+    },
+    {
+      "source_job_id": "ashby:openai:f5dfd3aa-3bf6-49e2-b780-0da281a21533",
+      "position": "Data Scientist, SMB Ads Growth",
+      "company": "OpenAI",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "ashby:openai:f5dfd3aa-3bf6-49e2-b780-0da281a21533",
+        "ashby:openai:1eb32675-b1a0-4c0a-9b57-19ceab07e9e0",
+        "greenhouse:reddit:8072076",
+        "greenhouse:reddit:8103609",
+        "greenhouse:reddit:8104403"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:affirm:8221722003",
+      "position": "Customer Advocacy Associate II",
+      "company": "Affirm",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "greenhouse:affirm:8221722003",
+        "greenhouse:affirm:8207850003",
+        "greenhouse:datadog:8282140",
+        "greenhouse:affirm:8233107003",
+        "greenhouse:affirm:8219403003"
+      ]
+    },
+    {
+      "source_job_id": "ashby:snowflake:4f3d0a5c-54b9-408a-8252-fc7fddcf7b8a",
+      "position": "VP, Global Partner Solution Engineering",
+      "company": "Snowflake",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "ashby:snowflake:4f3d0a5c-54b9-408a-8252-fc7fddcf7b8a",
+        "greenhouse:datadog:8335703",
+        "greenhouse:scaleai:4713429005",
+        "greenhouse:stripe:8358044",
+        "ashby:openai:9a57d693-24ad-4457-a408-50617551ea5e"
+      ]
+    },
+    {
+      "source_job_id": "ashby:notion:0421eae1-7c22-4cd0-a040-53bb021d89b6",
+      "position": "Security Engineer, Detection and Response",
+      "company": "Notion",
+      "rank": 5,
+      "hit_rate_at_1": 0.0,
+      "precision_at_3": 0.0,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "greenhouse:pinterest:8230775",
+        "ashby:replit:de941de4-b0f2-4de8-a018-af667c67f33e",
+        "greenhouse:asana:7350641",
+        "greenhouse:asana:7380414",
+        "ashby:notion:0421eae1-7c22-4cd0-a040-53bb021d89b6"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:dropbox:8412493",
+      "position": "Product Marketing Manager, DBX Platforms",
+      "company": "Dropbox",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "greenhouse:dropbox:8412493",
+        "greenhouse:dropbox:8412492",
+        "ashby:linear:c0abc97e-b4d7-4ad7-bd13-bc40f4023227",
+        "ashby:perplexity:5ec96ca1-319a-4b85-99ce-e06629099cf9",
+        "greenhouse:coinbase:8350767"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:reddit:8441378",
+      "position": "Partner Manager (Customer Growth), Channel Partnerships - UK",
+      "company": "Reddit",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "greenhouse:reddit:8441378",
+        "ashby:ramp:85063603-e470-497d-b1e8-c05b664353e9",
+        "greenhouse:stripe:8165267",
+        "greenhouse:asana:8383867",
+        "greenhouse:datadog:8435668"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:okta:8289804",
+      "position": "Federal Sales Manager, Intelligence Community",
+      "company": "Okta",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "greenhouse:okta:8289804",
+        "greenhouse:okta:8458365",
+        "greenhouse:reddit:8372525",
+        "greenhouse:reddit:8187521",
+        "greenhouse:reddit:8249259"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:mongodb:8337438",
+      "position": "Software Engineer 3, Kubernetes Platform",
+      "company": "MongoDB",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "greenhouse:mongodb:8337438",
+        "greenhouse:mongodb:8349259",
+        "greenhouse:cloudflare:8263016",
+        "greenhouse:mongodb:8089859",
+        "greenhouse:mongodb:7727910"
+      ]
+    },
+    {
+      "source_job_id": "lever:palantir:808cd495-76c2-4c64-b4e1-53d3681a6dfd",
+      "position": "Workplace Operations Lead",
+      "company": "Palantir",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "lever:palantir:808cd495-76c2-4c64-b4e1-53d3681a6dfd",
+        "greenhouse:asana:8357119",
+        "greenhouse:asana:8411739",
+        "greenhouse:lyft:8910495002",
+        "lever:zoox:ccddfb39-ba95-485c-b18e-b9c3cb08dcec"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:mongodb:7778981",
+      "position": "Staff Engineer - Business Systems (Integrations)",
+      "company": "MongoDB",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "greenhouse:mongodb:7778981",
+        "greenhouse:okta:8236508",
+        "greenhouse:lyft:8790623002",
+        "greenhouse:samsara:8305824",
+        "greenhouse:affirm:7719647003"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:scaleai:4673051005",
+      "position": "Forward Deployed Product Manager, Enterprise",
+      "company": "Scale AI",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "greenhouse:scaleai:4673051005",
+        "greenhouse:databricks:8899736002",
+        "remoteok:remoteok:1138826",
+        "greenhouse:scaleai:4644742005",
+        "ashby:openai:5bbc43df-558a-4e4b-a0cf-83f185c664d7"
+      ]
+    },
+    {
+      "source_job_id": "ashby:elevenlabs:b43e388f-f204-41c5-a2bc-ee3bc1281e39",
+      "position": "Head of Public Sector - US Enterprise",
+      "company": "ElevenLabs",
+      "rank": 3,
+      "hit_rate_at_1": 0.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "greenhouse:samsara:7423809",
+        "greenhouse:scaleai:4757137005",
+        "ashby:elevenlabs:b43e388f-f204-41c5-a2bc-ee3bc1281e39",
+        "ashby:clickhouse:7cc69253-b0e2-4ca4-bb13-d3f0ccb7be93",
+        "greenhouse:scaleai:4752556005"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:elastic:7769649",
+      "position": "Federal Account Executive - UN, World Bank, NARA",
+      "company": "Elastic",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "greenhouse:elastic:7769649",
+        "greenhouse:mongodb:8331447",
+        "greenhouse:databricks:8870724002",
+        "greenhouse:anthropic:5470905008",
+        "greenhouse:mongodb:8352883"
+      ]
+    },
+    {
+      "source_job_id": "lever:veeva:2ba83d37-f87b-4ec3-95ed-ef925dd760dd",
+      "position": "Senior Product Manager",
+      "company": "Veeva Systems",
+      "rank": 91,
+      "hit_rate_at_1": 0.0,
+      "precision_at_3": 0.0,
+      "recall_at_5": 0.0,
+      "top_5_ids": [
+        "greenhouse:duolingo:8675670002",
+        "greenhouse:dropbox:8430063",
+        "greenhouse:affirm:7818068003",
+        "greenhouse:affirm:7818070003",
+        "ashby:harvey:08bf31a9-9e6d-4fa0-b552-a55e68915a71"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:coinbase:8179311",
+      "position": "Senior Network Engineer",
+      "company": "Coinbase",
+      "rank": 14,
+      "hit_rate_at_1": 0.0,
+      "precision_at_3": 0.0,
+      "recall_at_5": 0.0,
+      "top_5_ids": [
+        "greenhouse:datadog:8267561",
+        "lever:palantir:39c57909-ae76-4c86-9290-9fb50c689c4f",
+        "greenhouse:cloudflare:7992903",
+        "greenhouse:lyft:8857056002",
+        "greenhouse:reddit:8106246"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:reddit:8456316",
+      "position": "Manager, Mid-Market Sales (DACH)",
+      "company": "Reddit",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "greenhouse:reddit:8456316",
+        "greenhouse:datadog:8191288",
+        "greenhouse:datadog:8429584",
+        "greenhouse:datadog:8305959",
+        "greenhouse:datadog:7800409"
+      ]
+    },
+    {
+      "source_job_id": "ashby:openai:55150071-fce8-48f5-aea4-14ed78b83511",
+      "position": "Software Engineer, Applied Emerging Talent (2027)",
+      "company": "OpenAI",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "ashby:openai:55150071-fce8-48f5-aea4-14ed78b83511",
+        "greenhouse:lyft:8843341002",
+        "ashby:openai:3254f6a7-6353-4a77-beec-f37b832c99ae",
+        "greenhouse:twilio:7993959",
+        "ashby:harvey:00e4fffc-b066-4f5b-a829-2aa0b1061614"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:lyft:8627439002",
+      "position": "Senior Engineering Manager, Rider Loyalty, Partnerships, and Rider Pay",
+      "company": "Lyft",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "greenhouse:lyft:8627439002",
+        "greenhouse:lyft:8638164002",
+        "greenhouse:lyft:8831430002",
+        "greenhouse:lyft:8979058002",
+        "greenhouse:lyft:8614717002"
+      ]
+    },
+    {
+      "source_job_id": "ashby:clickhouse:2d3f9ad1-4471-4bf6-a13f-8a5636cacbc2",
+      "position": "Langfuse - Senior Product Designer",
+      "company": "ClickHouse",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "ashby:clickhouse:2d3f9ad1-4471-4bf6-a13f-8a5636cacbc2",
+        "ashby:clickhouse:0087feaa-a275-427d-bf4a-14a508708687",
+        "ashby:clickhouse:e1a83e12-d19b-40e8-b946-18d5a88b8f1c",
+        "ashby:clickhouse:5d287e14-c3fe-4442-8924-bcff052e7244",
+        "ashby:clickhouse:adf52ecd-e075-4a65-89b9-d129960b67f5"
+      ]
+    },
+    {
+      "source_job_id": "ashby:perplexity:be94e89b-89d5-4f2a-a58b-7929c8d97f92",
+      "position": "Internship - Search Backend Infra Engineer",
+      "company": "Perplexity",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "ashby:perplexity:be94e89b-89d5-4f2a-a58b-7929c8d97f92",
+        "greenhouse:affirm:8199161003",
+        "greenhouse:affirm:8199163003",
+        "greenhouse:datadog:8114186",
+        "greenhouse:datadog:8114161"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:cloudflare:8168940",
+      "position": "Territory Account Executive, Digital Native (Indonesia)",
+      "company": "Cloudflare",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "greenhouse:cloudflare:8168940",
+        "greenhouse:databricks:8880398002",
+        "greenhouse:cloudflare:8336447",
+        "greenhouse:cloudflare:7804941",
+        "greenhouse:cloudflare:8419243"
+      ]
+    },
+    {
+      "source_job_id": "ashby:perplexity:849874fd-ccb4-4d7e-8551-29c5a418e2c7",
+      "position": "Member of Technical Staff (Perplexity Frontier Research)",
+      "company": "Perplexity",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "ashby:perplexity:849874fd-ccb4-4d7e-8551-29c5a418e2c7",
+        "ashby:perplexity:db7270c8-3eeb-45aa-b759-b65b9638c4a0",
+        "ashby:perplexity:3f800e42-7c48-4f9a-9b12-43ee23e52516",
+        "ashby:perplexity:76c9b39f-aecc-4247-b5f5-ebcd02dff7c3",
+        "ashby:perplexity:0190699f-010b-44f2-8399-278899fef018"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:datadog:8267437",
+      "position": "FP&A Analyst, Cloud Finance",
+      "company": "Datadog",
+      "rank": 2,
+      "hit_rate_at_1": 0.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "greenhouse:datadog:8204554",
+        "greenhouse:datadog:8267437",
+        "greenhouse:datadog:8312438",
+        "greenhouse:cloudflare:8248907",
+        "greenhouse:cloudflare:8287207"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:brex:8977362002",
+      "position": "International Counsel",
+      "company": "Brex",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "greenhouse:brex:8977362002",
+        "greenhouse:databricks:8959902002",
+        "greenhouse:duolingo:8576434002",
+        "greenhouse:databricks:8922120002",
+        "greenhouse:brex:8953051002"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:anthropic:5479135008",
+      "position": "Technical Program Manager, Pacing",
+      "company": "Anthropic",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "greenhouse:anthropic:5479135008",
+        "greenhouse:okta:8411878",
+        "lever:zoox:d181ce5a-a906-4656-a748-f4128a43dd48",
+        "greenhouse:lyft:8938484002",
+        "greenhouse:datadog:8268065"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:mongodb:8435738",
+      "position": "Senior Software Engineer",
+      "company": "MongoDB",
+      "rank": 34,
+      "hit_rate_at_1": 0.0,
+      "precision_at_3": 0.0,
+      "recall_at_5": 0.0,
+      "top_5_ids": [
+        "ashby:snowflake:6aa02c13-d9db-4624-b4ce-cc467562e2ed",
+        "ashby:snowflake:5db01aa4-92eb-4796-bd7e-446ea98402f2",
+        "ashby:clickhouse:b196cca6-6cb3-4019-8d0f-1eaa7850bc07",
+        "greenhouse:affirm:7799933003",
+        "greenhouse:affirm:7799935003"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:okta:8325962",
+      "position": "Staff Software Engineer, Security Engineering",
+      "company": "Okta",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "greenhouse:okta:8325962",
+        "greenhouse:asana:7350641",
+        "greenhouse:duolingo:8935541002",
+        "ashby:perplexity:6c9b3c71-85ba-47db-bce5-44fd9fa95d03",
+        "greenhouse:okta:8358096"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:scaleai:4718431005",
+      "position": "Senior Manager, Research Scientist",
+      "company": "Scale AI",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "greenhouse:scaleai:4718431005",
+        "greenhouse:mongodb:8412160",
+        "ashby:snowflake:117e5dc0-6191-43f2-8e05-863d405da289",
+        "greenhouse:databricks:8586534002",
+        "greenhouse:mongodb:8200824"
+      ]
+    },
+    {
+      "source_job_id": "ashby:notion:9a4b059a-f42b-438e-8098-9acda96825bf",
+      "position": "Talent Management",
+      "company": "Notion",
+      "rank": 11,
+      "hit_rate_at_1": 0.0,
+      "precision_at_3": 0.0,
+      "recall_at_5": 0.0,
+      "top_5_ids": [
+        "lever:palantir:ac42f0dd-c4df-44c9-895a-773f698a5c49",
+        "lever:palantir:4bf39879-251f-43bd-be2a-c33a2663622d",
+        "greenhouse:dropbox:8405839",
+        "lever:palantir:ef824a5d-0932-4f96-9347-2e66cd5a7b83",
+        "lever:palantir:133e2f49-685b-4234-b118-8d8e6851fb2e"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:figma:6228774004",
+      "position": "Product Manager, Figma Pattern Library",
+      "company": "Figma",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "greenhouse:figma:6228774004",
+        "greenhouse:figma:6134770004",
+        "greenhouse:figma:6282558004",
+        "greenhouse:figma:6105673004",
+        "greenhouse:figma:6266479004"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:instacart:8444160",
+      "position": "Senior Technical Account Manager",
+      "company": "Instacart",
+      "rank": 2,
+      "hit_rate_at_1": 0.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "ashby:snowflake:e558c15c-2360-4745-8e85-1cc4dfa456f7",
+        "greenhouse:instacart:8444160",
+        "lever:palantir:4c956604-f861-4140-a7d2-3e39fc834c1c",
+        "greenhouse:dropbox:8411607",
+        "greenhouse:vercel:6121381004"
+      ]
+    },
+    {
+      "source_job_id": "greenhouse:databricks:8407917002",
+      "position": "Principal Demand Generation Manager, Campaign Development",
+      "company": "Databricks",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "greenhouse:databricks:8407917002",
+        "greenhouse:datadog:8349721",
+        "greenhouse:databricks:8943066002",
+        "greenhouse:figma:6261239004",
+        "greenhouse:asana:8303385"
+      ]
+    },
+    {
+      "source_job_id": "lever:zoox:23ee90f0-2b28-492b-95ad-91b58d7f3c8c",
+      "position": "Senior Program Manager, Contingent Workforce",
+      "company": "Zoox",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "lever:zoox:23ee90f0-2b28-492b-95ad-91b58d7f3c8c",
+        "lever:zoox:40a0ff29-6701-4c82-a5eb-afb69682b6c6",
+        "greenhouse:dropbox:8405839",
+        "lever:zoox:20289d99-c867-4022-85a3-0c5a69a04faf",
+        "lever:palantir:ac42f0dd-c4df-44c9-895a-773f698a5c49"
+      ]
+    },
+    {
+      "source_job_id": "lever:veeva:65b6cfe4-9abf-4754-a6df-7374ebde1fc9",
+      "position": "RTSM Manager - Project Management",
+      "company": "Veeva Systems",
+      "rank": 1,
+      "hit_rate_at_1": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "recall_at_5": 1.0,
+      "top_5_ids": [
+        "lever:veeva:65b6cfe4-9abf-4754-a6df-7374ebde1fc9",
+        "lever:veeva:0d3fc4d8-8ea0-4ab1-b8d5-5bd851e38d66",
+        "lever:veeva:8957b99c-92fb-4773-bee2-e7309ff028a5",
+        "lever:veeva:37cdfe34-b380-4f3e-9ac4-ea5778f16167",
+        "lever:veeva:d83c2e94-1b85-46cf-bb4a-86627dbd03ba"
+      ]
+    },
+    {
+      "source_job_id": "ashby:elevenlabs:6a530871-b6c6-4783-ac6b-69cc3b084192",
+      "position": "Full-Stack Engineer",
+      "company": "ElevenLabs",
+      "rank": null,
+      "hit_rate_at_1": 0.0,
+      "precision_at_3": 0.0,
+      "recall_at_5": 0.0,
+      "top_5_ids": [
+        "ashby:harvey:8e513820-55f8-4cbd-8bdd-28a67992469c",
+        "greenhouse:affirm:8040394003",
+        "greenhouse:affirm:8040392003",
+        "greenhouse:scaleai:4713608005",
+        "ashby:harvey:01f31ece-f3fe-4991-b6fb-b59f21faa8e9"
+      ]
     }
   ]
 }

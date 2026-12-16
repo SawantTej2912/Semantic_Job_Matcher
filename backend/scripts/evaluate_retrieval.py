@@ -17,7 +17,7 @@ Or locally:
 
 (Use PYTHONPATH=$PWD:$PWD/backend if your shell expands $PWD.)
 
-Requires: Postgres with jobs_enriched, GEMINI_API_KEY(s), network for Gemini.
+Requires: Postgres with a frozen snapshot. Synthetic mode also needs GEMINI_API_KEY(s).
 
 Note: Gemini free tier limits generate_content for gemini-2.5-flash-lite (often ~20
 requests/day per project). Extra comma-separated keys usually share the same project
@@ -47,7 +47,6 @@ for p in (_PROJECT_ROOT, _BACKEND_ROOT):
 from app.services.vector_search import search_similar_jobs  # noqa: E402
 from services.db.postgres import connection  # noqa: E402
 from services.embeddings.provider import get_provider  # noqa: E402
-from services.kafka.gemini_provider import gemini_provider  # noqa: E402
 
 
 OUTPUT_REL = os.path.join("backend", "data", "evaluation_latest.json")
@@ -89,6 +88,9 @@ def generate_synthetic_ideal_resume(job: Dict[str, Any]) -> str:
     """
     Ground-truth proxy: multi-key Gemini generates a resume tailored to this posting.
     """
+    # Imported lazily so title mode runs without the Gemini SDK installed.
+    from services.kafka.gemini_provider import gemini_provider
+
     if not gemini_provider:
         raise RuntimeError(
             "Gemini is not configured. Set GEMINI_API_KEY or GEMINI_API_KEYS."
@@ -223,7 +225,7 @@ def print_summary_table(payload: Dict[str, Any]) -> None:
     m = payload["metrics"]
     lines = [
         "",
-        "Retrieval evaluation (synthetic ideal resume → semantic search)",
+        f"Retrieval evaluation ({payload['query_mode']} query → semantic search)",
         "=" * 60,
         f"{'Metric':<22} {'Mean':>12}",
         "-" * 36,

@@ -1,16 +1,24 @@
 # update.md — Working Status & Plan
 
 > Purpose: resume work exactly where we left off. Update this file at the end of every session/step.
-> Last updated: 2026-12-14
+> Last updated: 2026-12-16
 
 ## 1. Where we are right now
 - **Phase:** Phase 0 implemented on branch `phase-0-foundation` (pushed, not merged). Not yet reviewed by user.
 - **Measured (2026-12-14):** 55 boards → 12,157 fetched, 12,117 kept, 9,634 searchable after dedup (20.5% dups;
   Lever 37.5%); full fetch ≈200–330 s; re-fetch: 12,107 unchanged / 3 new / 5 updated / 1 closed.
   Embedding bge-base: Docker CPU ≈1.8 jobs/s, host MPS ≈4.3 jobs/s. Warm search 140–330 ms.
-- **Remaining Phase 0 items:** finish embedding backfill → `snapshot create v1` → smoke eval (title mode) →
-  user review → merge. Known gaps: 12% postings have no lexicon skills (non-tech roles), 54% workplace_type unknown,
-  top results can cluster on one company (re-check with full index; consider per-company diversification in Phase 2).
+- **Phase 0 exit checks (2026-12-16):** all 12,120 active jobs embedded. Snapshot `eval_v1` frozen: cap 250/company,
+  seed 13 → 9,154 postings, 7,275 searchable, 122 companies (4 rows still on normalization v1 — negligible).
+  Smoke eval (title mode, 200 queries, seed 13): Hit@1 0.635, P@3 0.262, R@5 0.820; 9/200 not in top 100.
+  ~40% of non-rank-1 cases share an identical/near-identical title with another posting, so this is a pipeline
+  check, not a quality baseline (Phase 1 builds the real one).
+- **Company clustering confirmed:** over 10 realistic queries the most frequent company holds on average 4.4 of the
+  top 10 (worst: "senior data engineer Spark Airflow dbt" → 10/10 Databricks). Cosine scores are compressed
+  (top-20 within ~0.64–0.79), so the 0.3 `min_similarity` default filters nothing. Per-company diversification is
+  a Phase 1/2 experiment, measured against the baseline.
+- **Remaining:** user review of `phase-0-foundation` → merge. Known gaps: 12% postings have no lexicon skills
+  (non-tech roles), 54% workplace_type unknown.
 - **Environment blocker:** repo is in iCloud-synced ~/Desktop on a ~91% full disk; evicted files hang git, imports
   and Docker bind mounts. Recommend moving the repo out of iCloud (e.g. ~/dev). Test venv: ~/.venvs/semantic-job-matcher.
 - **User action pending:** revoke the Gemini key that was committed in `5e1de80` (it was in three deleted docs).
@@ -199,5 +207,6 @@ Exit criteria (all measurable):
 | Date | What was done | Next |
 |------|---------------|------|
 | 2026-11-11 | Reviewed project state; discussed upgrade plan & gave feedback; created this file | User picks first phase + answers LLM budget |
+| 2026-12-16 | Snapshot eval_v1; title-mode smoke eval; company-clustering check (see §1) | User review → merge; start Phase 1 |
 | 2026-12-14 (pm) | Phase 0 built: 4 source adapters, normalization, dedup, freshness, pgvector + migrations, local embeddings, snapshots, KRaft Kafka, 33 tests; full ingestion run | Finish embeddings, snapshot v1, user review |
 | 2026-12-14 | Gap analysis vs LLMOps flow; doc cleanup; found + reported leaked key; probed Greenhouse/Lever/Ashby APIs (~12K postings reachable); revised plan (multi-source ingestion, pgvector + embedding consistency in Phase 0, eval/live separation) | Discuss §6.3, then implement Phase 0 |
