@@ -32,7 +32,10 @@ the subclass `RateLimitExhaustedError` (routes return HTTP 429).
 
 ## PII guard
 Tasks with `contains_resume_data` skip cloud providers (logged as `skipped / pii_guard`) unless
-`LLM_ALLOW_CLOUD_RESUME_DATA=true` (default false). Remove this guard only after redaction exists (roadmap 1.b).
+`LLM_ALLOW_CLOUD_RESUME_DATA=true` (default false). Since roadmap 1.b, all resume-derived text is redacted
+(`services/resume/redact.py`) before ANY provider call, local included, so enabling the flag would send redacted text
+only. Whether to enable it is a decision for the user; resume tasks are still routed to Ollama only by default.
+See [resume-pipeline.md](resume-pipeline.md).
 
 ## Cache and call log (migration `003_llm.sql`)
 - `llm_cache`: key = sha256(provider, model, messages, params, schema name); only successful, validated responses.

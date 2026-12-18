@@ -69,6 +69,13 @@ class ParseStats(BaseModel):
     skills_source: str = ""
     profile_source: str = ""
     share_embedded: float = 1.0
+    parser_version: Optional[int] = None
+    experience_entries: int = 0
+    projects: int = 0
+    redaction: Dict[str, int] = {}
+    grounding: Dict[str, int] = {}
+    gap_grounding: Dict[str, int] = {}
+    injection_lines_removed: int = 0
 
 
 class ResumeMatchResponse(BaseModel):
@@ -86,7 +93,13 @@ _PARSE_STAT_KEYS = ("sections_detected", "skill_count", "skills_source", "profil
 
 
 def _parse_stats(resume_data: Dict) -> Dict:
-    return {k: resume_data["stats"][k] for k in _PARSE_STAT_KEYS}
+    stats = resume_data["stats"]
+    out = {k: stats[k] for k in _PARSE_STAT_KEYS}
+    for k in ("parser_version", "experience_entries", "projects", "redaction", "grounding", "gap_grounding",
+              "injection_lines_removed"):
+        if k in stats:
+            out[k] = stats[k]
+    return out
 
 
 def _record_trace(endpoint: str, resume_data: Optional[Dict], matches: List[Dict], timings: Dict,
@@ -221,7 +234,9 @@ async def match_resume_to_jobs(
         if include_skill_gap and job_matches:
             top_jobs = [get_job_by_id(job['id']) for job in job_matches[:3]]
             try:
-                gap_by_job = analyze_skill_gap_combined(profile, [j for j in top_jobs if j])
+                gap_by_job = analyze_skill_gap_combined(
+                    profile, [j for j in top_jobs if j], contact=resume_data['doc'].contact,
+                    resume_text=resume_data['text'], stats=resume_data['stats'])
             except RateLimitExhaustedError as e:
                 raise HTTPException(status_code=429, detail=str(e))
             except Exception as e:
@@ -365,7 +380,8 @@ async def get_skill_gap(
         
         # Analyze skill gap
         try:
-            gap_analysis = analyze_skill_gap(profile, job)
+            gap_analysis = analyze_skill_gap(profile, job, contact=resume_data['doc'].contact,
+                                             resume_text=resume_data['text'], stats=resume_data['stats'])
         except RateLimitExhaustedError as e:
             raise HTTPException(
                 status_code=429,

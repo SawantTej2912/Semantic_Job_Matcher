@@ -1,5 +1,5 @@
 """
-Deterministic resume parser (v1): sections, contact block, lexicon skills, education, experience years.
+Resume parser: deterministic rules (v1 fields) plus optional LLM structure (v2, see extract.py): sections, contact block, lexicon skills, education, experience years.
 
 Pure module: no database, torch or network imports. The contact/header block is split out so it is
 never embedded; everything else keeps its original order and headings.
@@ -12,7 +12,7 @@ from pydantic import BaseModel, Field
 
 from services.ingestion.skills import extract_skills
 
-PARSER_VERSION = 1
+PARSER_VERSION = 2
 
 SECTION_ALIASES: Dict[str, List[str]] = {
     'summary': ['summary', 'professional summary', 'profile', 'objective', 'about me'],
@@ -55,6 +55,20 @@ class EducationEntry(BaseModel):
     raw: str
 
 
+class ExperienceEntry(BaseModel):
+    title: Optional[str] = None
+    org: Optional[str] = None
+    start: Optional[str] = None
+    end: Optional[str] = None
+    bullets: List[str] = Field(default_factory=list)
+
+
+class ProjectEntry(BaseModel):
+    name: Optional[str] = None
+    bullets: List[str] = Field(default_factory=list)
+    skills: List[str] = Field(default_factory=list)
+
+
 class ResumeDocument(BaseModel):
     parser_version: int = PARSER_VERSION
     sections: List[Section] = Field(default_factory=list)
@@ -62,6 +76,11 @@ class ResumeDocument(BaseModel):
     education: List[EducationEntry] = Field(default_factory=list)
     experience_years: Optional[float] = None
     contact: Contact = Field(default_factory=Contact)
+    # v2 (grounded LLM output; empty when the LLM was unavailable)
+    experience: List[ExperienceEntry] = Field(default_factory=list)
+    projects: List[ProjectEntry] = Field(default_factory=list)
+    key_strengths: List[str] = Field(default_factory=list)
+    summary: Optional[str] = None  # LLM summary, only set when the resume has no summary section
 
 
 # ---------------------------------------------------------------- sections
@@ -257,17 +276,24 @@ def render_for_embedding(doc: ResumeDocument) -> str:
 
 
 def to_profile(doc: ResumeDocument) -> dict:
-    """Profile dict (ResumeProfile keys) for the rules path."""
+    """Profile dict (ResumeProfile keys); v2 fields are empty unless the LLM extraction ran."""
     summary = ''
     for s in doc.sections:
         if s.name == 'summary':
             summary = s.text[:500]
             break
+    if not summary and doc.summary:
+        summary = doc.summary
+    titles, seen = [], set()
+    for e in doc.experience:
+        if e.title and e.title.lower() not in seen:
+            seen.add(e.title.lower())
+            titles.append(e.title)
     return {
         'skills': [s.name for s in doc.skills],
         'experience_years': doc.experience_years or 0,
         'summary': summary,
-        'key_strengths': [],
+        'key_strengths': list(doc.key_strengths),
         'education': doc.education[0].raw if doc.education else 'Not specified',
-        'job_titles': [],
+        'job_titles': titles[:5],
     }

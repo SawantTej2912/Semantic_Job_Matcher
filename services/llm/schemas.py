@@ -1,5 +1,5 @@
 """Pydantic output schemas for LLM tasks (shapes match the ResumeProfile / SkillGapAnalysis API models)."""
-from typing import List
+from typing import List, Optional
 
 from pydantic import BaseModel, Field, field_validator
 
@@ -67,3 +67,70 @@ class JobGapOut(BaseModel):
 
 class SkillGapOut(BaseModel):
     analyses: List[JobGapOut] = Field(default_factory=list)
+
+
+def _opt_text(v):
+    t = _flat(v).strip()
+    return t or None
+
+
+class ExperienceOut(BaseModel):
+    title: Optional[str] = None
+    org: Optional[str] = None
+    start: Optional[str] = None
+    end: Optional[str] = None
+    bullets: List[str] = Field(default_factory=list)
+
+    @field_validator("title", "org", "start", "end", mode="before")
+    @classmethod
+    def _t(cls, v):
+        return _opt_text(v)
+
+    @field_validator("bullets", mode="before")
+    @classmethod
+    def _b(cls, v):
+        return _as_list(v)
+
+
+class ProjectOut(BaseModel):
+    name: Optional[str] = None
+    bullets: List[str] = Field(default_factory=list)
+    skills: List[str] = Field(default_factory=list)
+
+    @field_validator("name", mode="before")
+    @classmethod
+    def _t(cls, v):
+        return _opt_text(v)
+
+    @field_validator("bullets", "skills", mode="before")
+    @classmethod
+    def _b(cls, v):
+        return _as_list(v)
+
+
+class ResumeExtractOut(BaseModel):
+    """Structured resume extraction (parser v2). Nothing here is trusted until grounded against the text."""
+    skills: List[str] = Field(default_factory=list)
+    experience: List[ExperienceOut] = Field(default_factory=list)
+    projects: List[ProjectOut] = Field(default_factory=list)
+    key_strengths: List[str] = Field(default_factory=list)
+    summary: str = ""
+
+    @field_validator("skills", "key_strengths", mode="before")
+    @classmethod
+    def _lists(cls, v):
+        return _as_list(v)
+
+    @field_validator("experience", "projects", mode="before")
+    @classmethod
+    def _entries(cls, v):
+        if v is None:
+            return []
+        if isinstance(v, dict):
+            v = [v]
+        return [x for x in v if isinstance(x, dict)] if isinstance(v, (list, tuple)) else []
+
+    @field_validator("summary", mode="before")
+    @classmethod
+    def _s(cls, v):
+        return _flat(v)
