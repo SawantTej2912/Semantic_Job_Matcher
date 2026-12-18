@@ -49,12 +49,22 @@ def judged_at_k(ranking: List[str], labels: Dict[str, int], k: int = 10) -> floa
     return sum(1 for u in top if u in labels) / len(top) if top else 0.0
 
 
+def precision_at_k(ranking: List[str], labels: Dict[str, int], k: int = 10) -> Optional[float]:
+    """Binary precision (grade >= 2) over the top k; unjudged count as non-relevant. None when there is no ranking."""
+    top = ranking[:k]
+    if not top:
+        return None
+    return sum(1 for u in top if labels.get(u, 0) >= REL_THRESHOLD) / k
+
+
 METRICS: Dict[str, Callable] = {
     'ndcg@10': lambda r, l: ndcg_at_k(r, l, 10),
     'recall@10': lambda r, l: recall_at_k(r, l, 10),
     'recall@30': lambda r, l: recall_at_k(r, l, 30),
     'mrr@10': lambda r, l: mrr_at_k(r, l, 10),
+    'precision@10': lambda r, l: precision_at_k(r, l, 10),
     'judged@10': lambda r, l: judged_at_k(r, l, 10),
+    'judged@30': lambda r, l: judged_at_k(r, l, 30),
 }
 
 
@@ -99,4 +109,31 @@ def summarize(per_query: Dict[str, Dict[str, Optional[float]]], n_resamples: int
         vals = [v for v in by_q.values() if v is not None]
         mean, lo, hi = bootstrap_ci(vals, n_resamples, seed)
         out[m] = {'mean': mean, 'ci95': [lo, hi], 'n_queries': len(vals), 'n_excluded_no_relevant': len(by_q) - len(vals)}
+    return out
+
+
+def compare_systems(system_pq: Dict[str, Dict[str, Optional[float]]], baseline_pq: Dict[str, Dict[str, Optional[float]]],
+                    query_ids: Sequence[str], metric_names: Sequence[str], n_resamples: int = 1000, seed: int = 13) -> Dict[str, dict]:
+    """Per metric: system mean, baseline mean, delta and paired-bootstrap CI of the delta on `query_ids` where both are defined."""
+    out = {}
+    for m in metric_names:
+        ids = [q for q in query_ids if system_pq[m].get(q) is not None and baseline_pq[m].get(q) is not None]
+        a = {q: baseline_pq[m][q] for q in ids}
+        b = {q: system_pq[m][q] for q in ids}
+        pb = paired_bootstrap(a, b, n_resamples, seed)
+        out[m] = {'n': pb['n'], 'system_mean': float(np.mean(list(b.values()))) if ids else float('nan'),
+                  'baseline_mean': float(np.mean(list(a.values()))) if ids else float('nan'),
+                  'delta': pb['mean_diff'], 'delta_ci95': pb['ci'], 'p_le_zero': pb['p_le_zero']}
+    return out
+
+
+def mean_delta_by_group(system_pq, baseline_pq, groups: Dict[str, List[str]], metric_names: Sequence[str]) -> Dict[str, dict]:
+    """Mean (system - baseline) per group of query ids (means only, no CIs)."""
+    out = {}
+    for g, qids in sorted(groups.items()):
+        out[g] = {'n_queries': len(qids)}
+        for m in metric_names:
+            d = [system_pq[m][q] - baseline_pq[m][q] for q in qids
+                 if system_pq[m].get(q) is not None and baseline_pq[m].get(q) is not None]
+            out[g][m] = float(np.mean(d)) if d else None
     return out

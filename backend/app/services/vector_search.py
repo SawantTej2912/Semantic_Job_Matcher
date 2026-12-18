@@ -108,6 +108,43 @@ def search_similar_jobs(
     return [_row_to_job(row, row[-1]) for row in rows]
 
 
+def nearest_job_uids(query_embedding: List[float], limit: int, schema: str = 'public') -> List[str]:
+    """job_uids of the `limit` most similar searchable jobs (exact search, no job columns fetched)."""
+    schema = _schema(schema)
+    vector = to_pgvector(query_embedding)
+    with connection() as conn, conn.cursor() as cur:
+        cur.execute(f"""
+            SELECT j.job_uid FROM {schema}.searchable_jobs j
+            JOIN {schema}.job_embeddings e ON e.job_uid = j.job_uid
+            WHERE e.model_id = %s
+            ORDER BY e.embedding <=> %s::vector, j.job_uid LIMIT %s""", (get_provider().model_id, vector, limit))
+        return [r[0] for r in cur.fetchall()]
+
+
+def cosine_to_jobs(query_embedding: List[float], job_uids: List[str], schema: str = 'public') -> Dict[str, float]:
+    """{job_uid: cosine similarity} for the given searchable jobs (one query)."""
+    schema = _schema(schema)
+    vector = to_pgvector(query_embedding)
+    with connection() as conn, conn.cursor() as cur:
+        cur.execute(f"""
+            SELECT j.job_uid, 1 - (e.embedding <=> %s::vector) FROM {schema}.searchable_jobs j
+            JOIN {schema}.job_embeddings e ON e.job_uid = j.job_uid
+            WHERE e.model_id = %s AND j.job_uid = ANY(%s)""", (vector, get_provider().model_id, list(job_uids)))
+        return {u: float(s) for u, s in cur.fetchall()}
+
+
+def get_jobs_with_scores(scores: Dict[str, float], schema: str = 'public') -> List[Dict]:
+    """Result dicts (as search_similar_jobs) for the given job_uids, ordered by `scores` descending."""
+    schema = _schema(schema)
+    if not scores:
+        return []
+    with connection() as conn, conn.cursor() as cur:
+        cur.execute(f"SELECT {_RESULT_COLUMNS} FROM {schema}.searchable_jobs j WHERE j.job_uid = ANY(%s)", (list(scores),))
+        rows = {r[0]: r for r in cur.fetchall()}
+    order = sorted((u for u in scores if u in rows), key=lambda u: (-scores[u], u))
+    return [_row_to_job(rows[u], scores[u]) for u in order]
+
+
 def get_job_by_id(job_id: str, schema: str = 'public') -> Optional[Dict]:
     schema = _schema(schema)
     with connection() as conn, conn.cursor() as cur:

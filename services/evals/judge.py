@@ -82,6 +82,17 @@ def pending_batches(pool: List[str], done: Set[str], seed_key: str, size: int = 
     return [todo[i:i + size] for i in range(0, len(todo), size)]
 
 
+def unjudged_top(rankings: Dict[str, List[str]], labelled: Dict[str, Set[str]], k: int = 10) -> Dict[str, List[str]]:
+    """{query_id: unlabelled job_uids among the top k} (queries with none are omitted); rank order preserved."""
+    out = {}
+    for qid, ranking in rankings.items():
+        have = labelled.get(qid, set())
+        missing = [u for u in dict.fromkeys(ranking[:k]) if u not in have]
+        if missing:
+            out[qid] = missing
+    return out
+
+
 def judge_batch(resume_text: str, jobs: List[dict], chain: List[str],
                 complete_fn: Optional[Callable] = None) -> Tuple[List[dict], str, str]:
     """One LLM call (with one re-ask on a mismatching batch). Returns (labels, provider, model)."""

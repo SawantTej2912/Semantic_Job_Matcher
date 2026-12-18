@@ -74,3 +74,33 @@ $PY backend/scripts/run_eval.py --eval-set v1 --system baseline   # writes resul
 $PY -m pytest -q tests/test_evals.py
 ```
 `backend/scripts/evaluate_retrieval.py` (title/synthetic smoke test) remains as a pipeline check only; it is not a quality baseline.
+
+## Experiments (Phase 2)
+Every retrieval change is a *system*: a function `resume_text, schema -> ranked job_uids (top 30)` registered in `SYSTEMS` in
+`backend/scripts/run_eval.py` (`baseline`, `sections_max`, `sections_top2`, `sections_weighted`). To add one, write the function, add it to `SYSTEMS`, run it.
+
+```bash
+$PY backend/scripts/run_eval.py --eval-set v1 --system baseline
+$PY backend/scripts/run_eval.py --eval-set v1 --system sections_max --judge-missing --compare baseline   # run in the background
+```
+- `--judge-missing` collects the system's top-10 (query, job) pairs that have no label and judges them with the normal judge (same rubric, judge != generator,
+  resumable, response cache on). `GEMINI_MODEL` is set to `gemini-3.1-flash-lite` for the run (`--judge-model`), the model behind most v1 labels. Ollama is never a judge.
+  If quota runs out it stops cleanly, scoring still happens, and `judged@10` / `judged@30` show how much of the system's output is labelled. Labels are stored in
+  `eval_labels`; run `python -m services.evals.build export` afterwards to refresh `labels_llm.jsonl`.
+- `--compare baseline` re-scores the baseline's stored rankings (`results/baseline.json` keeps `rankings`) under the *current* labels, so both systems see the same
+  label set, then prints per metric: system mean, baseline mean, delta and a paired-bootstrap 95% CI of the delta (1,000 resamples, seed 13) over queries whose
+  top-10 is fully judged for both. Written to `results/<system>_vs_baseline.json` together with per-seniority / per-family mean deltas (means only).
+- Metrics: nDCG@10, Recall@10/30, MRR@10, `precision@10` (binary, grade >= 2; unjudged = non-relevant), judged@10, judged@30. Recall@30 counts unlabelled results as
+  non-relevant and only the top-10 is judged on demand, so it is biased against systems that leave the pool; read it together with judged@30.
+- The v1 labels stay fixed (the judge over-grades 3 vs the human audit, kappa 0.65); a stricter rubric belongs in a future label set, never mixed into v1.
+
+### Experiment 1: section-wise resume embedding (`services/retrieval/resume_query.py`)
+Each parsed section (heading + text, contact block excluded; sections over the model limit split into windows of <= 400 tokens with 50 overlap) is embedded
+with `embed_query`. Candidates = union of the top-200 jobs per section vector (exact search); each vector's cosine to every candidate is then aggregated:
+`sections_max` (max), `sections_top2` (mean of the two best, max if one), `sections_weighted` (weighted mean; experience 1.0, projects 0.8, skills 0.8, summary 0.6,
+other 0.4, education 0.3; chunks of a section share its weight).
+
+**Decision rule (written before the results were seen).** A variant wins only if (a) the 95% CI of its nDCG@10 delta excludes 0 on the paired query set and
+(b) the Recall@30 and precision@10 deltas are not significantly worse (CI upper bound > 0). With three variants, the winner is the one with the largest nDCG@10
+gain; since three comparisons are made, a marginal CI is treated with caution (no multiple-comparison correction is applied; a Bonferroni 98.3% interval is also
+reported where it changes the verdict). If no variant wins, the baseline stays and the product path is not touched.
