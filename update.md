@@ -1,7 +1,7 @@
 # update.md — Working Status & Plan
 
 > Purpose: resume work exactly where we left off. Update this file at the end of every session/step.
-> Last updated: 2026-12-18 (Phase 2 experiment 1)
+> Last updated: 2026-12-18 (Phase 2 experiments 1-4)
 
 ## 1. Where we are right now
 - **Phase:** Phase 0 implemented on branch `phase-0-foundation` (pushed, not merged). Not yet reviewed by user.
@@ -57,6 +57,23 @@
   Recall@30 deltas are biased against the variants, but nDCG@10, P@10 and MRR@10 are unaffected by that, and no variant improves them. Product path unchanged
   (`RESUME_QUERY_MODE` was not added). Multiple-comparison note: three variants; Bonferroni (98.3%) intervals for nDCG@10 are in the result JSONs and do not change the verdict.
   Possible reasons (not tested): synthetic resumes are short, so the one-vector baseline already sees most of the text; per-section vectors drop cross-section context.
+- **Phase 2, experiments 2-4 (2026-12-18, `phase-2-retrieval`): only the per-company diversity cap is accepted; hybrid and seniority adjust are rejected.** Each is one change vs the baseline
+  (single resume vector, exact dense search), same harness as experiment 1 (`--judge-missing --compare baseline`, gemini-3.1-flash-lite, paired bootstrap 1,000 resamples seed 13, v1 labels, rules written in
+  `docs/guides/evaluation.md` before each run). The baseline was re-scored under the current labels (3,460+ labels incl. new ones): nDCG@10 0.664, Recall@30 ~0.68-0.70, P@10 0.78, max_company_share@10 0.436 [0.377, 0.504], distinct_companies@10 5.46.
+  Delta = system - baseline [95% CI]; Groq-only queries that could not be judged are excluded from the paired set (n):
+
+  | system (n) | d nDCG@10 | d P@10 | d MRR@10 | d Recall@30* | judged@10 / @30 | d max_company_share@10 | decision |
+  |---|---|---|---|---|---|---|---|
+  | hybrid_rrf (55) | -0.105 [-0.142, -0.069] | -0.125 [-0.178, -0.078] | -0.057 [-0.132, +0.017] | -0.199 [-0.229, -0.170] | 1.00 / 0.87 | -0.055 [-0.107, -0.002] | REJECT (nDCG and P@10 significantly worse) |
+  | seniority_adjust (55) | -0.027 [-0.058, +0.004] | -0.025 [-0.058, +0.009] | -0.070 [-0.126, -0.021] | -0.168 [-0.195, -0.142] | 1.00 / 0.74 | -0.007 [-0.047, +0.027] | REJECT (nDCG CI includes 0, no gain) |
+  | diversity_cap (56) | +0.000 [-0.015, +0.015] | +0.011 [-0.014, +0.034] | +0.001 [0.000, +0.004] | +0.003 [-0.000, +0.007] | 1.00 / 1.00 | -0.234 [-0.300, -0.177] | ACCEPT (non-inferiority: lower bound -0.015 > -0.02, share fell 0.436 -> 0.202) |
+
+  *Recall@30 is biased against hybrid/seniority (only their top-10 was judged; judged@30 0.87 / 0.74). nDCG@10, P@10 and MRR@10 are not affected by that. Diversity: distinct_companies@10 5.46 -> 7.16 (+1.70 [+1.25, +2.21]).
+  Per-seniority mean delta nDCG@10 (n Junior/Lead/Mid/Senior = 5/14/15-16/20-21): hybrid -0.190/-0.151/-0.127/-0.035; seniority_adjust -0.065/+0.037/-0.040/-0.051 (Junior, the weakest slice, did not improve); diversity_cap +0.008/-0.015/-0.018/+0.022.
+  Only one experiment was accepted, so no combined system was run. Lexical leg: Postgres FTS on a stored `jobs.fts` column + GIN index (migration 005; `eval_v1` got it via `python -m services.retrieval.fulltext ensure eval_v1`);
+  lexical top-100 latency (10 queries, eval_v1) 6.7 s -> 0.11 s mean. Possible reasons hybrid hurt (not tested): the OR query from skills + title words is noisy over long descriptions, and RRF gives the lexical list equal weight; the derived seniority is rough (any "manager" title -> Lead).
+  **Product path:** `backend/app/routes/resume.py` and `/api/search/semantic` now go through `services/retrieval/pipeline.py`; env `RESUME_RETRIEVAL=dense|hybrid_rrf` (default dense), `RESUME_SENIORITY_ADJUST` (default false), `RESUME_DIVERSITY_CAP` (default 2); the trace stats record the config.
+  Measured end to end on a synthetic resume (`/api/resume/match`, 3 runs each, Ollama extraction dominates): total 12.4-12.8 s before (30.5 s cold) vs 15.7-17.7 s after, but that range is LLM-noise; the search step itself was 110-117 ms before and 157-498 ms after (over 100 candidates + cap). Top-10 companies for the synthetic resume: 5 Databricks before; max 2 per company after. Test resumes were deleted.
 - **Remaining:** user review of `phase-0-foundation` → merge. Known gaps: 12% postings have no lexicon skills
   (non-tech roles), 54% workplace_type unknown.
 - **Environment blocker:** repo is in iCloud-synced ~/Desktop on a ~91% full disk; evicted files hang git, imports
@@ -236,10 +253,9 @@ keys that were pasted into the `keys` file (they entered a conversation transcri
 Order by expected value: (1) section-wise resume embedding (today only ~49% of the user's resume reaches the model) [DONE 2026-12-18, no winner: see section 1, baseline kept];
   validity check: 92% of the 60 eval queries exceed 512 tokens (median 692; mean share embedded 0.76), so truncation
   was present in the test and section-wise querying still didn't help; the first ~512 tokens (title, summary, latest
-  role) appear to carry most of the signal. Next: cheap experiments first (hybrid BM25+RRF, seniority match, company
-  diversity cap); job-side chunking later (needs re-embedding ~27K chunks);
+  role) appear to carry most of the signal. Experiments 2-4 [DONE 2026-12-18: hybrid RRF and seniority adjust rejected, diversity cap (max 2/company in top 10) accepted and live in the product path; see section 1]; job-side chunking later (needs re-embedding ~27K chunks);
 (2) section chunking for jobs (job text is also cut at 512 tokens) + chunk→job aggregation (max vs weighted);
-(3) BM25 + RRF hybrid; (4) per-company diversity cap (one company holds 4.4 of the top 10 on average);
+(3) BM25 + RRF hybrid [DONE, rejected]; (4) per-company diversity cap [DONE, accepted] (one company held 4.4 of the top 10 on average);
 (5) seniority/location/workplace filters; (6) reranker; (7) multi-query. Keep only what measurably helps.
 
 **Phase 3 — Grounded generation**
@@ -287,6 +303,7 @@ for LLM-generated labels; scheduled re-ingestion and a new frozen snapshot (`eva
 ## 10. Progress log
 | Date | What was done | Next |
 |------|---------------|------|
+| 2026-12-18 | Phase 2.2-2.4 (`phase-2-retrieval`): migration 005 (stored fts + GIN), `services/retrieval/{pipeline,hybrid,diversity,fulltext}.py`, `services/resume/seniority.py`, company-diversity metrics, 118 tests; hybrid_rrf (-0.105 nDCG@10) and seniority_adjust (-0.027) rejected, diversity_cap accepted (non-inferior, max company share 0.44 -> 0.20); product path uses cap 2 by default (`RESUME_*` env) | review; Phase 2 job chunking / rerank |
 | 2026-12-18 | Phase 2.1 (`phase-2-retrieval`): harness upgrades (precision@10, judged@30, system registry, `--judge-missing`, `--compare baseline` with paired bootstrap), section-wise resume query (3 aggregators), 149 new labels; no variant beat the baseline on nDCG@10 (max -0.038, top2 -0.003, weighted -0.041), product path unchanged; 95 tests. Results in section 1 | q057-q060 + 2 Gemini-written personas still unjudged (Groq quota); review; Phase 2 experiment 2 (job chunking) |
 | 2026-12-18 | Phase 1.c/1.d (`services/evals`, migration 004, `docs/guides/evaluation.md`): 60 synthetic personas (48 Groq gpt-oss-20b, 6 Gemini, 6 Ollama), pooled dense+lexical candidates, 3,300 LLM labels over 57 queries (56 fully judged; stopped on Groq/Gemini quota at q057, 3 queries unfinished), judge != generator, Label audit tab + agreement script, metrics/bootstrap, baseline (see section 1). 86 tests | User: grade the audit sample in the Label audit tab (662 pairs sampled; any prefix is stratified) then run `eval_agreement.py`; re-run `build judge` when quota resets to finish q057-q060; review -> merge; Phase 2 |
 | 2026-12-18 | Phase 1.b: parser v2 (`services/resume/{redact,grounding,extract}.py`, `services/llm/untrusted.py`): redaction before every LLM call, delimited untrusted text, Ollama structured extraction (experience/projects/strengths/summary), deterministic grounding of skills/titles/orgs/bullets (and of skill-gap output), counts in trace + UI; rules fallback when the LLM fails; 75 tests. Details in `docs/guides/resume-pipeline.md` | 1.c eval set |

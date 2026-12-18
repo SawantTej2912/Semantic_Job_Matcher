@@ -156,7 +156,8 @@ def test_pipeline_hybrid_adds_lexical_only_jobs(fake_search, monkeypatch):
 
 
 def test_config_from_env():
-    assert pipeline.config_from_env({}) == pipeline.RetrievalConfig()
+    assert pipeline.config_from_env({}) == pipeline.RetrievalConfig(diversity_cap=2)  # accepted defaults
+    assert pipeline.config_from_env({'RESUME_DIVERSITY_CAP': '0'}) == pipeline.RetrievalConfig()
     cfg = pipeline.config_from_env({'RESUME_RETRIEVAL': 'hybrid_rrf', 'RESUME_SENIORITY_ADJUST': 'TRUE', 'RESUME_DIVERSITY_CAP': '2'})
     assert cfg == pipeline.RetrievalConfig('hybrid_rrf', True, 2)
     with pytest.raises(ValueError):

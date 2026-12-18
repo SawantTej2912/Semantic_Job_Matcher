@@ -129,3 +129,7 @@ of one company in the top 10 / 10) and `distinct_companies@10`.
   experiment. It is accepted only if it beats the best single one by the superiority rule, or (when the only addition is the diversity cap) it passes the non-inferiority rule against it.
   In a hybrid system the seniority bonus is expressed in RRF units: +/-(1/61 - 1/64) = 0.00078, the score gap of ranks 1 and 4 (+/-0.02 cosine is about three ranks at the top of a dense list).
 - Paired sets, judging and bootstrap are as in experiment 1 (queries fully judged at 10 for both systems; 1,000 resamples, seed 13). Each run's decision is also written to `results/<system>_vs_baseline.json` (`decision`).
+
+**Results (2026-12-18, v1 labels, 55-56 paired queries):** `hybrid_rrf` nDCG@10 -0.105 [-0.142, -0.069] (rejected); `seniority_adjust` -0.027 [-0.058, +0.004] (rejected);
+`diversity_cap` +0.000 [-0.015, +0.015] with `max_company_share@10` 0.436 -> 0.202 (accepted, non-inferiority). Only one was accepted, so no combination was run. Full tables in `update.md` section 1.
+The product path reads `RESUME_RETRIEVAL` (default `dense`), `RESUME_SENIORITY_ADJUST` (default `false`), `RESUME_DIVERSITY_CAP` (default `2`; `0` = off).

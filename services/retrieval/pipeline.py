@@ -7,7 +7,8 @@ Resume -> ranked jobs with the Phase 2 experiment switches, shared by the eval h
   diversity_cap   at most N results per company in the top 10, the rest moved down in order
 
 Order of stages: hybrid -> seniority -> diversity cap. The configuration is read from env by `config_from_env()`:
-  RESUME_RETRIEVAL=dense|hybrid_rrf   RESUME_SENIORITY_ADJUST=true|false   RESUME_DIVERSITY_CAP=<int, 0 = off>
+  RESUME_RETRIEVAL=dense|hybrid_rrf (default dense)   RESUME_SENIORITY_ADJUST=true|false (default false)
+  RESUME_DIVERSITY_CAP=<int, 0 = off> (default 2). Defaults = the configuration accepted by the experiments.
 """
 import os
 from dataclasses import asdict, dataclass
@@ -17,6 +18,7 @@ from services.resume.parser import ResumeDocument
 from services.resume.seniority import BONUS, derive_seniority, extract_titles, seniority_adjustment
 from services.retrieval import diversity, fulltext, hybrid
 
+DEFAULT_DIVERSITY_CAP = 2   # accepted in Phase 2 experiment 4 (non-inferiority); hybrid_rrf and seniority_adjust were rejected
 CANDIDATES = 100          # dense top-N and lexical top-N
 # In RRF units, the seniority bonus equals the score gap between ranks 1 and 4 (+/- 0.02 cosine is about 3 ranks at the top of a dense list).
 RRF_SENIORITY_BONUS = 1.0 / (hybrid.RRF_K + 1) - 1.0 / (hybrid.RRF_K + 4)
@@ -39,7 +41,7 @@ def config_from_env(env=None) -> RetrievalConfig:
         raise ValueError(f"RESUME_RETRIEVAL must be dense or hybrid_rrf, got {mode!r}")
     return RetrievalConfig(mode=mode,
                            seniority_adjust=env.get('RESUME_SENIORITY_ADJUST', 'false').strip().lower() == 'true',
-                           diversity_cap=int(env.get('RESUME_DIVERSITY_CAP', '0') or 0))
+                           diversity_cap=int(env.get('RESUME_DIVERSITY_CAP', str(DEFAULT_DIVERSITY_CAP)) or 0))
 
 
 def _company(job: Dict) -> str:

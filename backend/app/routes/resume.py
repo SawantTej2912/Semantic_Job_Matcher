@@ -18,7 +18,8 @@ from app.services.resume_service import (
     analyze_skill_gap_combined,
     RateLimitExhaustedError
 )
-from app.services.vector_search import search_similar_jobs, get_job_by_id
+from app.services.vector_search import get_job_by_id
+from services.retrieval import pipeline
 from services.resume import store as resume_store
 from services.resume.parser import PARSER_VERSION
 
@@ -221,11 +222,10 @@ async def match_resume_to_jobs(
         
         # Search for matching jobs
         t = time.time()
-        job_matches = search_similar_jobs(
-            query_embedding=embedding,
-            limit=limit,
-            min_similarity=min_similarity
-        )
+        retrieval_cfg = pipeline.config_from_env()
+        resume_data['stats']['retrieval'] = retrieval_cfg.describe()  # recorded in the trace
+        job_matches = pipeline.retrieve(embedding, resume_data['doc'], retrieval_cfg, limit=limit,
+                                        min_similarity=min_similarity)
         timings['search'] = (time.time() - t) * 1000
         
         # Skill gap analysis for the top 3 matches in a single batched LLM call

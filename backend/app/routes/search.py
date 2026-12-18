@@ -27,6 +27,7 @@ from app.services.vector_search import (
     get_job_by_id
 )
 from services.embeddings.provider import get_provider
+from services.retrieval import pipeline
 
 
 router = APIRouter(prefix="/api/search", tags=["search"])
@@ -60,11 +61,11 @@ async def semantic_search(query: SearchQuery):
             filters['workplace_type'] = query.workplace_type
         
         # Search for similar jobs
-        results = search_similar_jobs(
-            query_embedding=query_embedding,
-            limit=query.limit,
-            min_similarity=query.min_similarity,
-            filters=filters if filters else None
+        # Same switches as the resume path; a free-text query has no parsed resume, so only the diversity cap applies.
+        cfg = pipeline.config_from_env()
+        results = pipeline.retrieve(
+            query_embedding, None, pipeline.RetrievalConfig(diversity_cap=cfg.diversity_cap), limit=query.limit,
+            min_similarity=query.min_similarity, filters=filters if filters else None
         )
         
         # Calculate processing time
