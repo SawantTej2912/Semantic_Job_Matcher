@@ -47,7 +47,7 @@ def render_header():
                 AI-Powered Job Matching & Career Intelligence
             </p>
             <p style="color: #9ca3af; font-size: 0.95rem;">
-                Powered by Multi-Key Gemini AI with Advanced Skill Gap Analysis
+                Local embeddings + local LLM (Ollama) for resume analysis
             </p>
         </div>
     """, unsafe_allow_html=True)
@@ -128,7 +128,7 @@ def render_system_analytics_tab():
     st.markdown("## System Analytics")
     st.markdown(
         "Synthetic-resume retrieval evaluation: **Hit Rate@1**, **Precision@3**, and **Recall@5** "
-        "(ground truth = randomly sampled source job; synthetic ideal resume generated via Gemini rotation)."
+        "(ground truth = randomly sampled source job; synthetic ideal resume generated via the eval_generate LLM route)."
     )
     if st.button("Refresh metrics", key="refresh_eval_metrics"):
         st.rerun()
@@ -137,7 +137,7 @@ def render_system_analytics_tab():
     if not data:
         st.info(
             "No evaluation file is available yet. Run the evaluation script from the "
-            "repo (with Postgres and Gemini configured), then refresh this page."
+            "repo (with Postgres running), then refresh this page."
         )
         st.code(
             "docker compose exec backend python scripts/evaluate_retrieval.py",
@@ -222,7 +222,7 @@ def main():
                 # Show loading state with status
                 with st.status("🤖 AI is analyzing your resume...", expanded=True) as status:
                     st.write("📄 Extracting text from PDF...")
-                    st.write("🧠 Creating professional profile with Gemini AI...")
+                    st.write("🧠 Creating professional profile with the local LLM...")
                     st.write("🔄 Rotating through API keys for optimal performance...")
                     st.write("🎯 Generating 768-dimensional semantic embedding...")
                     st.write("🔍 Searching for matching job opportunities...")

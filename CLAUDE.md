@@ -13,8 +13,9 @@ The plan lives in `update.md` (§7 Roadmap). Work only on the step you were give
   so. Don't write performance numbers anywhere unless you measured them; say how they were measured.
 - **Proportionate:** no new services, databases or heavy dependencies unless the step asks. Postgres (with JSONB and
   pgvector) is the only datastore. Match the surrounding code style.
-- **LLMs:** no LLM calls on the ingest path. Resume text must not be sent to a cloud LLM until PII redaction exists
-  (roadmap 1.b). Run the backend with Gemini blanked (see below).
+- **LLMs:** all calls go through `services/llm` (see `docs/guides/llm-providers.md`). No LLM calls on the ingest path.
+  Resume data must not reach a cloud LLM: never set `LLM_ALLOW_CLOUD_RESUME_DATA=true` or add groq/gemini to a
+  resume task route unless the step explicitly says so (redaction lands in roadmap 1.b).
 
 ## Environment gotchas (macOS, iCloud Desktop, 16 GB RAM)
 - The repo is in iCloud-synced `~/Desktop`; evicted files make reads, git, imports and Docker bind mounts hang or fail
@@ -26,8 +27,10 @@ The plan lives in `update.md` (§7 Roadmap). Work only on the step you were give
   `POSTGRES_HOST=postgres`; host-side commands need `POSTGRES_HOST=localhost`.
 - Tests: `POSTGRES_HOST=localhost ~/.venvs/semantic-job-matcher/bin/python -m pytest -q` (Postgres container must be up).
 - Ports 8000 and 6379 are used by other apps on this Mac. Run backend/frontend on 8010/8511 without Redis:
-  `GEMINI_API_KEY= GEMINI_API_KEYS= docker compose -f docker-compose.yml -f <override> up -d --no-deps --force-recreate backend frontend`
+  `docker compose -f docker-compose.yml -f <override> up -d --no-deps --force-recreate backend frontend`
   where `<override>` remaps ports with `ports: !override ["8010:8000"]` / `["8511:8501"]` (keep it outside the repo).
+- Ollama runs natively on the host (`ollama serve`, model `llama3.1:8b`), never in Docker. The first call after a
+  model load takes ~90 s.
 - Don't run commands that can exceed ~9 minutes in the foreground; run long jobs in the background and check on them.
 
 ## Layout

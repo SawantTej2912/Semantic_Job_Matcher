@@ -71,7 +71,7 @@ class BackendAPI:
                 f"{self.base_url}/api/resume/match",
                 files=files,
                 params=params,
-                timeout=60  # 60 second timeout for processing
+                timeout=180  # local LLM profile + skill gap can take 35-90 s (cold model)
             )
             
             if response.status_code == 200:

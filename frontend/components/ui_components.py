@@ -263,7 +263,7 @@ def render_system_health(api_keys_count: int = 3) -> None:
     model_html = """
     <div class="metric-card" style="margin-top: 10px;">
         <div style="color: #9ca3af; font-size: 0.85rem;">Model</div>
-        <div style="color: #ffffff; font-weight: 600; margin-top: 5px;">gemini-2.5-flash-lite</div>
+        <div style="color: #ffffff; font-weight: 600; margin-top: 5px;">Ollama (local)</div>
         <div style="color: #10b981; font-size: 0.75rem; margin-top: 3px;">30 RPM per key</div>
     </div>
     """
