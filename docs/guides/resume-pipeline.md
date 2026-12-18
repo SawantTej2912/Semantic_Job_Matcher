@@ -28,7 +28,7 @@ PDF -> extract text (first 3 pages) -> rules parse (v1) -> redact -> delimited L
    only when the resume has no summary section (max 3 sentences). `to_profile` fills `job_titles` from grounded
    experience titles. If the LLM fails or Ollama is down, the rules document is used (`profile_source = 'rules'`).
 7. **Embed**: unchanged (`render_for_embedding`; the contact block is never embedded; the LLM profile template is used
-   when `profile_source = 'llm'`).
+   only with `RESUME_EMBED_LLM_PROFILE=true`; see "Embedding input" below).
 
 ## What is stored where
 - `resumes` (Postgres): extracted text, parsed `document` (parser v2 fields included) and `contact`; removed by
