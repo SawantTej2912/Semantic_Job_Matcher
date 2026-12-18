@@ -119,3 +119,25 @@ class BackendAPI:
             return None
         except Exception:
             return None
+
+    def get_audit_next(self, eval_set: str = "v1") -> Optional[Dict]:
+        try:
+            r = requests.get(f"{self.base_url}/api/evaluation/audit/next", params={"eval_set": eval_set}, timeout=30)
+            return r.json() if r.status_code == 200 else None
+        except Exception:
+            return None
+
+    def submit_audit_label(self, query_id: str, job_uid: str, grade: int, eval_set: str = "v1") -> bool:
+        try:
+            r = requests.post(f"{self.base_url}/api/evaluation/audit/label", timeout=30,
+                              json={"eval_set": eval_set, "query_id": query_id, "job_uid": job_uid, "grade": grade})
+            return r.status_code == 200
+        except Exception:
+            return False
+
+    def get_audit_agreement(self, eval_set: str = "v1") -> Optional[Dict]:
+        try:
+            r = requests.get(f"{self.base_url}/api/evaluation/audit/agreement", params={"eval_set": eval_set}, timeout=30)
+            return r.json() if r.status_code == 200 else None
+        except Exception:
+            return None

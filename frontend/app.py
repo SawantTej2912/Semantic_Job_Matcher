@@ -179,6 +179,51 @@ def render_system_analytics_tab():
         st.dataframe(table_data, use_container_width=True, hide_index=True)
 
 
+def render_label_audit_tab():
+    """Blind human audit of LLM relevance labels (roadmap 1.c). The LLM grade is never sent to the browser."""
+    st.markdown("## Label audit")
+    st.caption("Grade how well the job fits the candidate. 3 = strong fit (role family, seniority and core skills match; "
+               "would plausibly apply), 2 = reasonable fit (same role family, minor gaps), 1 = weak (adjacent role or "
+               "large gaps), 0 = not relevant. The LLM's grade is hidden until you submit.")
+    item = api.get_audit_next()
+    if item is None:
+        st.error("Could not load audit items (is the backend up, and has judging finished?).")
+        return
+    total, done = item["total"], item["done"]
+    st.progress(done / total if total else 0.0, text=f"{done} / {total} audited")
+    pair = item.get("pair")
+    if not pair:
+        st.success("All sampled pairs are audited." if total else "No LLM labels yet.")
+        stats = api.get_audit_agreement()
+        if stats and stats.get("n"):
+            st.write({k: stats[k] for k in ("n", "exact", "within_1", "weighted_kappa_quadratic")})
+        return
+    p, job = pair["persona"], pair["job"]
+    col_a, col_b = st.columns(2)
+    with col_a:
+        st.markdown("### Candidate (synthetic)")
+        st.write(f"**{p['target_title']}**, {p['seniority']}, ~{p['years_experience']} yrs, {p['location']} "
+                 f"({p['workplace_preference']})")
+        st.write("Skills: " + ", ".join(p["skills"]))
+        with st.expander("Full resume"):
+            st.text(pair["resume_text"])
+    with col_b:
+        st.markdown("### Job")
+        st.write(f"**{job['title']}** at {job['company']}")
+        st.write(f"Seniority: {job.get('seniority') or 'unknown'} | Workplace: {job.get('workplace_type') or 'unknown'} | "
+                 f"Locations: {', '.join(job.get('locations') or []) or 'unspecified'}")
+        st.write(job["description"])
+    with st.form(key=f"audit_{pair['query_id']}_{pair['job_uid']}"):
+        grade = st.radio("Your grade", [0, 1, 2, 3], horizontal=True, index=None)
+        if st.form_submit_button("Submit", type="primary"):
+            if grade is None:
+                st.warning("Pick a grade first.")
+            elif api.submit_audit_label(pair["query_id"], pair["job_uid"], int(grade)):
+                st.rerun()
+            else:
+                st.error("Saving failed.")
+
+
 def main():
     """Main application logic."""
     # Render header
@@ -199,7 +244,7 @@ def main():
         """)
         return
     
-    tab_resume, tab_analytics = st.tabs(["Resume Intelligence", "System Analytics"])
+    tab_resume, tab_analytics, tab_audit = st.tabs(["Resume Intelligence", "System Analytics", "Label audit"])
 
     with tab_resume:
         # Main content area - Upload section
@@ -285,6 +330,9 @@ def main():
 
     with tab_analytics:
         render_system_analytics_tab()
+
+    with tab_audit:
+        render_label_audit_tab()
 
 
 if __name__ == "__main__":

@@ -1,0 +1,102 @@
+"""
+Ranking metrics over graded labels (0-3) plus bootstrap confidence intervals. Pure python/numpy.
+
+`ranking` = list of job_uids, best first. `labels` = {job_uid: grade} for the query (judged pairs only);
+unjudged results count as grade 0. Relevant = grade >= 2.
+"""
+import math
+from typing import Callable, Dict, List, Optional, Sequence, Tuple
+
+import numpy as np
+
+REL_THRESHOLD = 2
+
+
+def _gain(g: int) -> float:
+    return 2.0 ** g - 1.0
+
+
+def dcg(grades: Sequence[int]) -> float:
+    return sum(_gain(g) / math.log2(i + 2) for i, g in enumerate(grades))
+
+
+def ndcg_at_k(ranking: List[str], labels: Dict[str, int], k: int = 10) -> Optional[float]:
+    """None when the query has no gain at all (ideal DCG = 0)."""
+    ideal = dcg(sorted(labels.values(), reverse=True)[:k])
+    if ideal == 0:
+        return None
+    return dcg([labels.get(u, 0) for u in ranking[:k]]) / ideal
+
+
+def recall_at_k(ranking: List[str], labels: Dict[str, int], k: int) -> Optional[float]:
+    relevant = {u for u, g in labels.items() if g >= REL_THRESHOLD}
+    if not relevant:
+        return None
+    return len(relevant & set(ranking[:k])) / len(relevant)
+
+
+def mrr_at_k(ranking: List[str], labels: Dict[str, int], k: int = 10) -> Optional[float]:
+    if not any(g >= REL_THRESHOLD for g in labels.values()):
+        return None
+    for i, u in enumerate(ranking[:k]):
+        if labels.get(u, 0) >= REL_THRESHOLD:
+            return 1.0 / (i + 1)
+    return 0.0
+
+
+def judged_at_k(ranking: List[str], labels: Dict[str, int], k: int = 10) -> float:
+    top = ranking[:k]
+    return sum(1 for u in top if u in labels) / len(top) if top else 0.0
+
+
+METRICS: Dict[str, Callable] = {
+    'ndcg@10': lambda r, l: ndcg_at_k(r, l, 10),
+    'recall@10': lambda r, l: recall_at_k(r, l, 10),
+    'recall@30': lambda r, l: recall_at_k(r, l, 30),
+    'mrr@10': lambda r, l: mrr_at_k(r, l, 10),
+    'judged@10': lambda r, l: judged_at_k(r, l, 10),
+}
+
+
+def per_query_metrics(rankings: Dict[str, List[str]], labels: Dict[str, Dict[str, int]]) -> Dict[str, Dict[str, Optional[float]]]:
+    """{metric: {query_id: value or None}} over queries that have labels."""
+    out = {m: {} for m in METRICS}
+    for qid, ranking in rankings.items():
+        if qid not in labels:
+            continue
+        for m, fn in METRICS.items():
+            out[m][qid] = fn(ranking, labels[qid])
+    return out
+
+
+def bootstrap_ci(values: Sequence[float], n_resamples: int = 1000, seed: int = 13, alpha: float = 0.05) -> Tuple[float, float, float]:
+    """(mean, lo, hi): percentile bootstrap over queries."""
+    v = np.asarray(values, dtype=float)
+    if v.size == 0:
+        return float('nan'), float('nan'), float('nan')
+    rng = np.random.default_rng(seed)
+    means = v[rng.integers(0, v.size, size=(n_resamples, v.size))].mean(axis=1)
+    return float(v.mean()), float(np.quantile(means, alpha / 2)), float(np.quantile(means, 1 - alpha / 2))
+
+
+def paired_bootstrap(a: Dict[str, float], b: Dict[str, float], n_resamples: int = 1000, seed: int = 13,
+                     alpha: float = 0.05) -> dict:
+    """Compare system b against a on shared queries: mean(b - a) with CI and P(diff <= 0) (one-sided bootstrap p)."""
+    keys = sorted(set(a) & set(b))
+    diff = np.asarray([b[k] - a[k] for k in keys], dtype=float)
+    if diff.size == 0:
+        return {'n': 0, 'mean_diff': float('nan'), 'ci': [float('nan'), float('nan')], 'p_le_zero': float('nan')}
+    rng = np.random.default_rng(seed)
+    means = diff[rng.integers(0, diff.size, size=(n_resamples, diff.size))].mean(axis=1)
+    return {'n': int(diff.size), 'mean_diff': float(diff.mean()),
+            'ci': [float(np.quantile(means, alpha / 2)), float(np.quantile(means, 1 - alpha / 2))],
+            'p_le_zero': float((means <= 0).mean())}
+
+
+def summarize(per_query: Dict[str, Dict[str, Optional[float]]], n_resamples: int = 1000, seed: int = 13) -> Dict[str, dict]:
+    out = {}
+    for m, by_q in per_query.items():
+        vals = [v for v in by_q.values() if v is not None]
+        mean, lo, hi = bootstrap_ci(vals, n_resamples, seed)
+        out[m] = {'mean': mean, 'ci95': [lo, hi], 'n_queries': len(vals), 'n_excluded_no_relevant': len(by_q) - len(vals)}
+    return out

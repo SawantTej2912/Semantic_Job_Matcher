@@ -17,6 +17,13 @@
   top 10 (worst: "senior data engineer Spark Airflow dbt" → 10/10 Databricks). Cosine scores are compressed
   (top-20 within ~0.64–0.79), so the 0.3 `min_similarity` default filters nothing. Per-company diversification is
   a Phase 1/2 experiment, measured against the baseline.
+- **Baseline (Phase 1.c/1.d, 2026-12-18; LLM-judged, human audit pending):** current deterministic resume->job retrieval on `eval_v1`,
+  56 fully judged synthetic-persona queries, 3,279 graded labels (pool = dense top-30 + lexical top-30, ~59 postings/query; judges
+  Gemini 3.1/3.5 flash-lite, Groq gpt-oss-20b for Gemini-written personas). Mean [95% bootstrap CI over queries, 1,000 resamples]:
+  nDCG@10 0.665 [0.626, 0.705], Recall@10 0.265 [0.249, 0.280], Recall@30 0.720 [0.688, 0.752], MRR@10 0.946 [0.894, 0.987],
+  judged@10 1.000 (by construction: the dense top-30 is pooled). Recall@10 is low mostly because ~25 postings per query are graded >= 2
+  (denominator is judged relevant). Slices (n = 2-21 per cell, means only) in `backend/data/eval/v1/results/baseline.json`.
+  Measured with `backend/scripts/run_eval.py --eval-set v1 --system baseline`.
 - **Remaining:** user review of `phase-0-foundation` → merge. Known gaps: 12% postings have no lexicon skills
   (non-tech roles), 54% workplace_type unknown.
 - **Environment blocker:** repo is in iCloud-synced ~/Desktop on a ~91% full disk; evicted files hang git, imports
@@ -187,10 +194,10 @@ keys that were pasted into the `keys` file (they entered a conversation transcri
   [gateway/model routing, cost]
 - 1.b (DONE 2026-12-18) Resume parser v2: local Ollama structured extraction + grounding check (every skill must appear in the text);
   PII redaction before any cloud call; untrusted text delimited as data. [prompt-injection, PII]
-- 1.c Eval set on `eval_v1`: query resumes (synthetic personas from Groq + anonymized real ones, incl. the user's);
+- 1.c (DONE except human audit, 2026-12-18; branch `eval-baseline`) Eval set on `eval_v1`: query resumes (synthetic personas from Groq + anonymized real ones, incl. the user's);
   pooled candidates; graded 0–3 labels at dup-group level; Gemini as judge (different family from generator);
   ~20% human audit with agreement stats. [LLM eval, RAG eval, human approval]
-- 1.d **Baseline:** Recall@10, nDCG@10, MRR with bootstrap CIs for the current single-vector setup.
+- 1.d (DONE 2026-12-18) **Baseline:** Recall@10, nDCG@10, MRR with bootstrap CIs for the current single-vector setup.
 
 **Phase 2 — Retrieval experiments, one at a time** [RAG eval]
 Order by expected value: (1) section-wise resume embedding (today only ~49% of the user's resume reaches the model);
@@ -243,6 +250,7 @@ for LLM-generated labels; scheduled re-ingestion and a new frozen snapshot (`eva
 ## 10. Progress log
 | Date | What was done | Next |
 |------|---------------|------|
+| 2026-12-18 | Phase 1.c/1.d (`services/evals`, migration 004, `docs/guides/evaluation.md`): 60 synthetic personas (48 Groq gpt-oss-20b, 6 Gemini, 6 Ollama), pooled dense+lexical candidates, 3,300 LLM labels over 57 queries (56 fully judged; stopped on Groq/Gemini quota at q057, 3 queries unfinished), judge != generator, Label audit tab + agreement script, metrics/bootstrap, baseline (see section 1). 86 tests | User: grade the audit sample in the Label audit tab (662 pairs sampled; any prefix is stratified) then run `eval_agreement.py`; re-run `build judge` when quota resets to finish q057-q060; review -> merge; Phase 2 |
 | 2026-12-18 | Phase 1.b: parser v2 (`services/resume/{redact,grounding,extract}.py`, `services/llm/untrusted.py`): redaction before every LLM call, delimited untrusted text, Ollama structured extraction (experience/projects/strengths/summary), deterministic grounding of skills/titles/orgs/bullets (and of skill-gap output), counts in trace + UI; rules fallback when the LLM fails; 75 tests. Details in `docs/guides/resume-pipeline.md` | 1.c eval set |
 | 2026-12-18 | Phase 1.a: `services/llm` (Groq/Gemini/Ollama via one OpenAI-compatible client, task routing, PII guard, fallback, pydantic validation, Postgres cache + call log, migration 003); `gemini_provider` and `google-genai` removed; 60 tests. Resume tasks run on local Ollama only | 1.b parser v2 |
 | 2026-12-18 | Phase 0.a/0.b: logging config, `resumes` + `resume_traces` (migration 002), deterministic parser v1 (sections, contact split out of embedding, lexicon skills, education, experience years), trace/get/delete endpoints, UI "Parsing details"; 41 tests. Real resume: 30 skills (was 0), 2.3 yrs, 2 degrees, 50.7% of tokens reach the model | 0.c review + merge |
