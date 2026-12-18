@@ -42,3 +42,8 @@ PDF -> extract text (first 3 pages) -> rules parse (v1) -> redact -> delimited L
 Resume tasks are routed to Ollama only. Cloud providers are skipped for them (`pii_guard`) unless
 `LLM_ALLOW_CLOUD_RESUME_DATA=true` (default false). Redaction is applied regardless, so the flag would only ever
 release redacted text; redaction is best effort (e.g. employer and school names are not redacted).
+
+## Embedding input
+The baseline embeds `render_for_embedding(doc)` (deterministic, contact-free) even when the LLM profile succeeds, so
+matching does not depend on LLM output and eval queries need no LLM call. `RESUME_EMBED_LLM_PROFILE=true` embeds the
+LLM-enriched profile template instead; that is a Phase 2 experiment, to be measured against the baseline.

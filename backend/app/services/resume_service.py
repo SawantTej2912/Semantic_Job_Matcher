@@ -225,7 +225,10 @@ def process_resume(pdf_bytes: bytes) -> Dict[str, any]:
     timings["profile"] = (time.time() - t) * 1000
 
     t = time.time()
-    final_text = build_embedding_text(embed_text_in, profile if profile_source == "llm" else None)
+    # Baseline embeds the deterministic, contact-free text so matching doesn't depend on LLM output.
+    # Embedding the LLM profile is a Phase 2 experiment: RESUME_EMBED_LLM_PROFILE=true.
+    use_profile = profile_source == "llm" and os.getenv("RESUME_EMBED_LLM_PROFILE", "false").lower() == "true"
+    final_text = build_embedding_text(embed_text_in, profile if use_profile else None)
     provider = get_provider()
     tokens = provider.count_tokens(final_text, as_query=True)
     tokens_embedded = min(tokens, provider.max_tokens)

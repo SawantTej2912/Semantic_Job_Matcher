@@ -15,7 +15,8 @@ The plan lives in `update.md` (§7 Roadmap). Work only on the step you were give
   pgvector) is the only datastore. Match the surrounding code style.
 - **LLMs:** all calls go through `services/llm` (see `docs/guides/llm-providers.md`). No LLM calls on the ingest path.
   Resume data must not reach a cloud LLM: never set `LLM_ALLOW_CLOUD_RESUME_DATA=true` or add groq/gemini to a
-  resume task route unless the step explicitly says so (redaction lands in roadmap 1.b).
+  resume task route unless the user decides so. Redaction (`services/resume/redact.py`) is applied to all resume text
+  sent to any LLM; see `docs/guides/resume-pipeline.md`.
 
 ## Environment gotchas (macOS, iCloud Desktop, 16 GB RAM)
 - The repo is in iCloud-synced `~/Desktop`; evicted files make reads, git, imports and Docker bind mounts hang or fail
