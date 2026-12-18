@@ -181,7 +181,7 @@ keys that were pasted into the `keys` file (they entered a conversation transcri
 - 0.c Review → merge to `main`.
 
 **Phase 1 — LLM layer + eval baseline**
-- 1.a `llm-providers`: one OpenAI-compatible client for Groq / Gemini / Ollama (native on host, reached from Docker via
+- 1.a (DONE 2026-12-18) `llm-providers`: one OpenAI-compatible client for Groq / Gemini / Ollama (native on host, reached from Docker via
   `host.docker.internal`); `task → provider chain` routing; fallback only on 429/5xx/timeout/invalid JSON; pydantic
   schema validation; response cache keyed by model+prompt+params; per-call log of provider, tokens, latency.
   [gateway/model routing, cost]
@@ -243,6 +243,7 @@ for LLM-generated labels; scheduled re-ingestion and a new frozen snapshot (`eva
 ## 10. Progress log
 | Date | What was done | Next |
 |------|---------------|------|
+| 2026-12-18 | Phase 1.a: `services/llm` (Groq/Gemini/Ollama via one OpenAI-compatible client, task routing, PII guard, fallback, pydantic validation, Postgres cache + call log, migration 003); `gemini_provider` and `google-genai` removed; 60 tests. Resume tasks run on local Ollama only | 1.b parser v2 |
 | 2026-12-18 | Phase 0.a/0.b: logging config, `resumes` + `resume_traces` (migration 002), deterministic parser v1 (sections, contact split out of embedding, lexicon skills, education, experience years), trace/get/delete endpoints, UI "Parsing details"; 41 tests. Real resume: 30 skills (was 0), 2.3 yrs, 2 degrees, 50.7% of tokens reach the model | 0.c review + merge |
 | 2026-11-11 | Reviewed project state; discussed upgrade plan & gave feedback; created this file | User picks first phase + answers LLM budget |
 | 2026-12-16 | Snapshot eval_v1; title-mode smoke eval; company-clustering check (see §1) | User review → merge; start Phase 1 |

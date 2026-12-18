@@ -4,8 +4,7 @@ Resume processing service with optimized PDF extraction and combined prompts.
 Optimizations:
 - Only extracts first 3 pages (where core skills are)
 - Combines profile extraction and skill gap into single prompt
-- Uses GeminiProvider with key rotation
-- Uses gemini-2.5-flash-lite for higher rate limits (30 RPM)
+- LLM calls go through services.llm (task routing; resume tasks stay on local Ollama)
 """
 import os
 import sys
@@ -23,7 +22,9 @@ if project_root not in sys.path:
 
 from services.embeddings.provider import get_provider
 from services.ingestion.skills import normalize_skill
-from services.kafka.gemini_provider import gemini_provider
+from services import llm
+from services.llm.client import LLMUnavailableError, RateLimitExhaustedError
+from services.llm.schemas import ProfileOut, SkillGapOut
 from services.resume import parser as resume_parser
 from services.resume import store as resume_store
 
@@ -32,11 +33,6 @@ logger = logging.getLogger(__name__)
 
 # Configuration
 MAX_PAGES_TO_EXTRACT = 3  # Only extract first 3 pages for speed
-
-
-class RateLimitExhaustedError(Exception):
-    """Custom exception for when Gemini API rate limits are exhausted."""
-    pass
 
 
 def extract_pdf(pdf_bytes: bytes, max_pages: int = MAX_PAGES_TO_EXTRACT) -> Dict[str, any]:
@@ -71,8 +67,7 @@ def extract_text_from_pdf_bytes(pdf_bytes: bytes, max_pages: int = MAX_PAGES_TO_
 
 def create_professional_profile(resume_text: str) -> Dict[str, any]:
     """
-    Use Gemini to extract structured information from resume text.
-    Uses gemini-2.5-flash-lite with key rotation.
+    Use the LLM (task "resume_profile") to extract structured information from resume text.
     
     Args:
         resume_text: Raw text extracted from resume
@@ -83,8 +78,7 @@ def create_professional_profile(resume_text: str) -> Dict[str, any]:
     Raises:
         RateLimitExhaustedError: If all keys are exhausted
     """
-    if not gemini_provider:
-        # Fallback if Gemini is not available
+    if not llm.is_available("resume_profile"):
         return {
             "skills": [],
             "experience_years": 0,
@@ -110,27 +104,16 @@ Please provide a JSON object with the following fields:
 
 Return ONLY valid JSON, no additional text or markdown formatting."""
 
-        response_text = gemini_provider.generate_content(prompt, max_output_tokens=1500)
-        
-        # Remove markdown code blocks if present
-        if response_text.startswith("```json"):
-            response_text = response_text[7:]
-        if response_text.startswith("```"):
-            response_text = response_text[3:]
-        if response_text.endswith("```"):
-            response_text = response_text[:-3]
-        response_text = response_text.strip()
-        
-        # Parse JSON
-        profile = json.loads(response_text)
-        
+        result = llm.complete("resume_profile", prompt=prompt, schema=ProfileOut, max_tokens=1500)
+        profile = result.data
+        logger.info("Profile extracted via %s/%s in %d ms", result.provider, result.model, result.latency_ms)
+
         return profile
         
+    except RateLimitExhaustedError:
+        raise
     except Exception as e:
-        if "exhausted" in str(e).lower():
-            raise RateLimitExhaustedError(str(e))
-        
-        logger.error(f"⚠️  Gemini profile extraction error: {e}")
+        logger.error("LLM profile extraction failed: %s", e)
         # Fallback to basic extraction
         return {
             "skills": [],
@@ -189,7 +172,7 @@ def analyze_skill_gap_combined(resume_profile: Dict, jobs: List[Dict]) -> Dict[s
     Raises:
         RateLimitExhaustedError: If all keys are exhausted
     """
-    if not gemini_provider or not jobs:
+    if not jobs or not llm.is_available("skill_gap"):
         return {}
     
     try:
@@ -224,21 +207,11 @@ For EACH job, provide a JSON object with:
 3. "matching_skills": Skills the candidate already has
 4. "recommendations": 2-3 specific recommendations
 
-Return a JSON array with one object per job. Return ONLY valid JSON, no additional text."""
+Return a JSON object {{"analyses": [...]}} where "analyses" has one object per job. Return ONLY valid JSON, no additional text."""
 
-        response_text = gemini_provider.generate_content(prompt, max_output_tokens=2000)
-        
-        # Remove markdown code blocks
-        if response_text.startswith("```json"):
-            response_text = response_text[7:]
-        if response_text.startswith("```"):
-            response_text = response_text[3:]
-        if response_text.endswith("```"):
-            response_text = response_text[:-3]
-        response_text = response_text.strip()
-        
-        # Parse JSON array
-        analyses = json.loads(response_text)
+        llm_result = llm.complete("skill_gap", prompt=prompt, schema=SkillGapOut, max_tokens=2000)
+        logger.info("Skill gap via %s/%s in %d ms", llm_result.provider, llm_result.model, llm_result.latency_ms)
+        analyses = llm_result.data["analyses"]
         
         # Convert to dictionary keyed by job_id
         result = {}
@@ -253,11 +226,10 @@ Return a JSON array with one object per job. Return ONLY valid JSON, no addition
         
         return result
         
+    except RateLimitExhaustedError:
+        raise
     except Exception as e:
-        if "exhausted" in str(e).lower():
-            raise RateLimitExhaustedError(str(e))
-        
-        logger.error(f"⚠️  Combined skill gap analysis error: {e}")
+        logger.error("Combined skill gap analysis failed: %s", e)
         # Fallback to simple comparison
         result = {}
         for job in jobs:
@@ -280,7 +252,7 @@ def process_resume(pdf_bytes: bytes) -> Dict[str, any]:
     """
     Resume pipeline: extract -> parse (deterministic) -> profile -> embed, plus persistence.
 
-    Profile: the Gemini profile when available (its skills are unioned with the lexicon skills),
+    Profile: the LLM profile when available (its skills are unioned with the lexicon skills),
     otherwise the rules profile from the parser. The contact block is never embedded.
 
     Returns text, profile, embedding, doc, resume_id (None if persistence failed), stats and timings_ms.
@@ -301,7 +273,7 @@ def process_resume(pdf_bytes: bytes) -> Dict[str, any]:
 
     t = time.time()
     profile_source = "rules"
-    llm_profile = create_professional_profile(resume_text) if gemini_provider else None
+    llm_profile = create_professional_profile(resume_text) if llm.is_available("resume_profile") else None
     if llm_profile and llm_profile.get("skills"):
         profile_source = "llm"
         profile = dict(llm_profile)

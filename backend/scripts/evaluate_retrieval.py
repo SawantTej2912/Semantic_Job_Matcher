@@ -17,11 +17,10 @@ Or locally:
 
 (Use PYTHONPATH=$PWD:$PWD/backend if your shell expands $PWD.)
 
-Requires: Postgres with a frozen snapshot. Synthetic mode also needs GEMINI_API_KEY(s).
+Requires: Postgres with a frozen snapshot. Synthetic mode also needs an LLM provider (see docs/guides/llm-providers.md).
 
-Note: Gemini free tier limits generate_content for gemini-2.5-flash-lite (often ~20
-requests/day per project). Extra comma-separated keys usually share the same project
-quota. If you hit 429, wait for reset, enable billing, or use --sample-size 3–5.
+Note: synthetic mode uses task eval_generate (default chain groq -> gemini -> ollama); override with
+LLM_ROUTE_EVAL_GENERATE. Responses are cached, so re-runs are cheap.
 """
 from __future__ import annotations
 
@@ -86,14 +85,14 @@ def sample_ground_truth_jobs(
 
 def generate_synthetic_ideal_resume(job: Dict[str, Any]) -> str:
     """
-    Ground-truth proxy: multi-key Gemini generates a resume tailored to this posting.
+    Ground-truth proxy: an LLM (task eval_generate) generates a resume tailored to this posting.
     """
-    # Imported lazily so title mode runs without the Gemini SDK installed.
-    from services.kafka.gemini_provider import gemini_provider
+    # Imported lazily so title mode runs without the LLM layer configured.
+    from services import llm
 
-    if not gemini_provider:
+    if not llm.is_available("eval_generate"):
         raise RuntimeError(
-            "Gemini is not configured. Set GEMINI_API_KEY or GEMINI_API_KEYS."
+            "No LLM provider configured for eval_generate. Set GROQ_API_KEY, GEMINI_API_KEYS, or run Ollama."
         )
 
     position = (job.get("position") or "").strip()
@@ -119,8 +118,8 @@ Write a first-person resume with: Professional Summary, Work Experience (with bu
 Use concrete technologies from the posting. Do not invent employers beyond plausible generic names if needed.
 Output only the resume text."""
 
-    text = gemini_provider.generate_content(prompt, max_output_tokens=2000, temperature=0.35)
-    return text.strip()
+    result = llm.complete("eval_generate", prompt=prompt, max_tokens=2000, temperature=0.35)
+    return result.text.strip()
 
 
 def rank_of_source(
