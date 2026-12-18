@@ -108,3 +108,8 @@ zookeeper-data/
 tmp/
 temp/
 *.tmp
+
+# Local secret scratch files
+keys
+keys.txt
+*.keys

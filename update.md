@@ -1,7 +1,7 @@
 # update.md — Working Status & Plan
 
 > Purpose: resume work exactly where we left off. Update this file at the end of every session/step.
-> Last updated: 2026-12-16
+> Last updated: 2026-12-18
 
 ## 1. Where we are right now
 - **Phase:** Phase 0 implemented on branch `phase-0-foundation` (pushed, not merged). Not yet reviewed by user.
@@ -164,19 +164,56 @@ Exit criteria (all measurable):
 4. **Drop LLM summaries at ingest** (lazy + cached at display)? Recommendation: yes.
 5. Discard the current 96-job corpus and rebuild from scratch? Recommendation: yes, after the audit.
 
-## 7. Later phases (revised)
-- **Phase 1 — Eval harness + baseline:** labeled dataset on snapshot `v1` (independent resumes; graded 0–3 labels at
-  dup-group level; pooled candidates; LLM pre-label with a **different model than the generator** + ~20% human audit
-  with agreement stats); Recall@10, NDCG@10, MRR with paired bootstrap CIs; dense baseline numbers; LLM response cache
-  (keyed by hash of model+prompt+params) introduced here, where LLM labeling begins; Phoenix tracing on LLM calls.
-- **Phase 2 — Retrieval upgrades, one at a time with ablations:** section chunking → BM25 → RRF → reranker →
-  multi-query; define chunk→job aggregation (max vs section-weighted) and benchmark it; hard metadata filters
-  (location/remote/seniority) from normalized fields.
-- **Phase 3 — Structured profiles + grounded generation:** JSON output with `chunk_id` + span citations, machine-verified;
-  groundedness, citation accuracy, completeness, hallucination rate; skill normalization upgraded (alias lexicon →
-  ESCO/O*NET mapping only if gap-analysis eval shows it helps); task-based model routing.
-- **Phase 4 — Reliability & polish:** failure-path tests, CI eval regression gate, latency budget per stage,
-  optional k6 run, docs/report with measured numbers only.
+## 7. Roadmap — end to end, in order (revised 2026-12-18)
+Each step lands on its own branch and merges after user review. Every retrieval change after the baseline is measured
+against `eval_v1` on its own. LLMOps-flow coverage is noted in [brackets].
+
+**Step 0 — Housekeeping (user):** delete the old Gemini keys (including the one leaked in `5e1de80`); regenerate the
+keys that were pasted into the `keys` file (they entered a conversation transcript); move the repo out of iCloud.
+
+**Phase 0 — Foundation (`phase-0-foundation`, finishing)** [observability, partly]
+- Done: multi-source ingestion, dedup, freshness, pgvector, local embeddings, `eval_v1`, smoke eval.
+- 0.a Logging config + per-upload **resume trace** table (pages, chars, tokens, truncation, sections, skills + source,
+  profile model, top matches + scores, stage latencies). No raw text unless a local debug flag is set.
+- 0.b **Resume parser v1 (deterministic):** section detection, dates, lexicon skills, contact block split out and never
+  embedded → `resumes` table (JSONB document, `parser_version`, PDF sha256, extracted text kept, PDF not stored);
+  delete endpoint. Measured issue it fixes: on the user's resume, skills = 0 although the lexicon finds 25.
+- 0.c Review → merge to `main`.
+
+**Phase 1 — LLM layer + eval baseline**
+- 1.a `llm-providers`: one OpenAI-compatible client for Groq / Gemini / Ollama (native on host, reached from Docker via
+  `host.docker.internal`); `task → provider chain` routing; fallback only on 429/5xx/timeout/invalid JSON; pydantic
+  schema validation; response cache keyed by model+prompt+params; per-call log of provider, tokens, latency.
+  [gateway/model routing, cost]
+- 1.b Resume parser v2: local Ollama structured extraction + grounding check (every skill must appear in the text);
+  PII redaction before any cloud call; untrusted text delimited as data. [prompt-injection, PII]
+- 1.c Eval set on `eval_v1`: query resumes (synthetic personas from Groq + anonymized real ones, incl. the user's);
+  pooled candidates; graded 0–3 labels at dup-group level; Gemini as judge (different family from generator);
+  ~20% human audit with agreement stats. [LLM eval, RAG eval, human approval]
+- 1.d **Baseline:** Recall@10, nDCG@10, MRR with bootstrap CIs for the current single-vector setup.
+
+**Phase 2 — Retrieval experiments, one at a time** [RAG eval]
+Order by expected value: (1) section-wise resume embedding (today only ~49% of the user's resume reaches the model);
+(2) section chunking for jobs (job text is also cut at 512 tokens) + chunk→job aggregation (max vs weighted);
+(3) BM25 + RRF hybrid; (4) per-company diversity cap (one company holds 4.4 of the top 10 on average);
+(5) seniority/location/workplace filters; (6) reranker; (7) multi-query. Keep only what measurably helps.
+
+**Phase 3 — Grounded generation**
+Skill-gap analysis and match explanations as JSON with citations to job/resume spans, machine-verified; metrics:
+groundedness, citation accuracy, hallucination rate; injection cases in the generation eval; skill normalization
+upgrade (ESCO/O*NET) only if the gap-analysis eval shows it helps. [LLM eval, prompt-injection]
+
+**Phase 4 — Observability, cost, reliability**
+Tracing of the full request (retrieval + LLM calls; Phoenix or our own trace tables, whichever is lighter on 16 GB);
+token/cost and latency dashboard; CI eval regression gate; failure-path tests; latency budget per stage.
+[observability/tracing, cost optimisation]
+
+**Phase 5 — Feedback + human approval loop**
+Thumbs up/down and "not relevant because…" on matches, stored and reviewed before entering the eval set; review queue
+for LLM-generated labels; scheduled re-ingestion and a new frozen snapshot (`eval_v2`) when the corpus drifts.
+[human approval workflow]
+
+**Phase 6 — Polish:** README/report with measured numbers only, demo script, architecture diagram.
 
 ## 8. Cross-cutting concerns (where they add value)
 - **Prompt injection:** attack surfaces are user-uploaded resumes and third-party job text fed to the LLM. Impact is
