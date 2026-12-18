@@ -13,6 +13,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 from components.ui_components import (
     render_job_card,
     render_profile_summary,
+    render_parsing_details,
     render_system_health,
     render_circular_progress
 )
@@ -254,6 +255,7 @@ def main():
                     
                     # Profile Summary
                     render_profile_summary(profile)
+                    render_parsing_details(result)
                     
                     # Job Matches
                     if matches:

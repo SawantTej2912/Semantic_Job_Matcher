@@ -1,12 +1,18 @@
 
 import sys
 import os
+import logging
 
 # Add project root to Python path for services imports
 # This is needed for Docker container to find the services/ directory
 project_root = os.path.abspath(os.path.join(os.path.dirname(__file__), '../..'))
 if project_root not in sys.path:
     sys.path.insert(0, project_root)
+
+logging.basicConfig(
+    level=os.getenv('LOG_LEVEL', 'INFO').upper(),
+    format='%(asctime)s %(levelname)s %(name)s: %(message)s',
+)
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware

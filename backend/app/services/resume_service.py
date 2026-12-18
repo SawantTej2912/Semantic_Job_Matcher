@@ -10,6 +10,7 @@ Optimizations:
 import os
 import sys
 import fitz  # PyMuPDF
+import hashlib
 import time
 import json
 from typing import List, Dict, Optional
@@ -23,6 +24,8 @@ if project_root not in sys.path:
 from services.embeddings.provider import get_provider
 from services.ingestion.skills import normalize_skill
 from services.kafka.gemini_provider import gemini_provider
+from services.resume import parser as resume_parser
+from services.resume import store as resume_store
 
 # Configure logging
 logger = logging.getLogger(__name__)
@@ -36,39 +39,34 @@ class RateLimitExhaustedError(Exception):
     pass
 
 
-def extract_text_from_pdf_bytes(pdf_bytes: bytes, max_pages: int = MAX_PAGES_TO_EXTRACT) -> str:
+def extract_pdf(pdf_bytes: bytes, max_pages: int = MAX_PAGES_TO_EXTRACT) -> Dict[str, any]:
     """
-    Extract text from PDF bytes using PyMuPDF memory stream (optimized).
-    
-    OPTIMIZATION: Only extracts first N pages where core skills typically are.
-    
-    Args:
-        pdf_bytes: PDF file content as bytes
-        max_pages: Maximum number of pages to extract (default: 3)
-        
-    Returns:
-        Extracted text as a string
+    Extract text from PDF bytes using PyMuPDF memory stream.
+
+    Only the first N pages are read (where core skills typically are).
+    Returns {"text", "pages_total", "pages_extracted"}.
     """
     try:
-        # Open PDF from memory stream - no temp file needed!
         doc = fitz.open(stream=pdf_bytes, filetype="pdf")
         text = ""
-        
-        # Extract text from first N pages only (optimization)
         total_pages = len(doc)
         pages_to_extract = min(max_pages, total_pages)
-        
-        logger.info(f"📄 Extracting text from first {pages_to_extract} of {total_pages} pages...")
-        
+
+        logger.info("Extracting text from first %d of %d pages", pages_to_extract, total_pages)
+
         for page_num in range(pages_to_extract):
-            page = doc[page_num]
-            text += page.get_text("text")  # Native text extraction for max speed
-        
+            text += doc[page_num].get_text("text")
+
         doc.close()
-        return text.strip()
-        
+        return {"text": text.strip(), "pages_total": total_pages, "pages_extracted": pages_to_extract}
+
     except Exception as e:
         raise Exception(f"Failed to extract text from PDF: {str(e)}")
+
+
+def extract_text_from_pdf_bytes(pdf_bytes: bytes, max_pages: int = MAX_PAGES_TO_EXTRACT) -> str:
+    """Extract text from the first N pages of a PDF (see extract_pdf)."""
+    return extract_pdf(pdf_bytes, max_pages)["text"]
 
 
 def create_professional_profile(resume_text: str) -> Dict[str, any]:
@@ -148,16 +146,17 @@ def create_resume_embedding(resume_text: str, profile: Dict = None) -> List[floa
     """
     Embed the resume with the same local model that embedded the job corpus.
 
-    Args:
-        resume_text: Raw resume text
-        profile: Optional professional profile (if already extracted)
-
-    Returns:
-        Normalized embedding vector (dimension depends on EMBEDDING_MODEL)
+    resume_text must already exclude the contact block (see render_for_embedding).
+    profile is only passed when an LLM profile exists (enrichment structure).
     """
-    # Combine resume text with profile for better embedding
-    if profile:
-        enriched_text = f"""
+    return get_provider().embed_query(build_embedding_text(resume_text, profile))
+
+
+def build_embedding_text(resume_text: str, profile: Dict = None) -> str:
+    """The exact text that is embedded."""
+    if not profile:
+        return resume_text
+    return f"""
 Professional Summary: {profile.get('summary', '')}
 
 Skills: {', '.join(profile.get('skills', []))}
@@ -173,10 +172,6 @@ Previous Roles: {', '.join(profile.get('job_titles', []))}
 Full Resume:
 {resume_text[:2000]}
 """
-    else:
-        enriched_text = resume_text
-
-    return get_provider().embed_query(enriched_text)
 
 
 def analyze_skill_gap_combined(resume_profile: Dict, jobs: List[Dict]) -> Dict[str, Dict]:
@@ -283,43 +278,89 @@ Return a JSON array with one object per job. Return ONLY valid JSON, no addition
 
 def process_resume(pdf_bytes: bytes) -> Dict[str, any]:
     """
-    Complete resume processing pipeline with optimizations.
-    
-    Optimizations:
-    - Only extracts first 3 pages (where core skills are)
-    - Uses gemini-2.5-flash-lite (30 RPM free tier)
-    - Key rotation on rate limits
-    - Smart throttling between calls
-    
-    Args:
-        pdf_bytes: PDF file content as bytes
-        
-    Returns:
-        Dictionary with resume text, profile, and embedding
-        
-    Raises:
-        RateLimitExhaustedError: If all API keys are exhausted
+    Resume pipeline: extract -> parse (deterministic) -> profile -> embed, plus persistence.
+
+    Profile: the Gemini profile when available (its skills are unioned with the lexicon skills),
+    otherwise the rules profile from the parser. The contact block is never embedded.
+
+    Returns text, profile, embedding, doc, resume_id (None if persistence failed), stats and timings_ms.
     """
-    # Step 1: Extract text from PDF (OPTIMIZED - first 3 pages only)
-    logger.info("📄 Extracting text from PDF (first 3 pages)...")
-    resume_text = extract_text_from_pdf_bytes(pdf_bytes, max_pages=MAX_PAGES_TO_EXTRACT)
-    
+    timings = {}
+    t0 = time.time()
+    extracted = extract_pdf(pdf_bytes, max_pages=MAX_PAGES_TO_EXTRACT)
+    resume_text = extracted["text"]
+    timings["extract"] = (time.time() - t0) * 1000
+
     if not resume_text or len(resume_text) < 50:
         raise Exception("Could not extract meaningful text from PDF")
-    
-    # Step 2: Create professional profile (with key rotation)
-    logger.info("📝 Extracting professional profile...")
-    profile = create_professional_profile(resume_text)
-    
-    # Step 3: Create embedding (local model, same one used for the job corpus)
-    logger.info("🧮 Generating resume embedding...")
-    embedding = create_resume_embedding(resume_text, profile)
-    
+
+    t = time.time()
+    doc = resume_parser.parse_resume(resume_text)
+    embed_text_in = resume_parser.render_for_embedding(doc)
+    timings["parse"] = (time.time() - t) * 1000
+
+    t = time.time()
+    profile_source = "rules"
+    llm_profile = create_professional_profile(resume_text) if gemini_provider else None
+    if llm_profile and llm_profile.get("skills"):
+        profile_source = "llm"
+        profile = dict(llm_profile)
+        merged, seen = [], set()
+        for name in list(profile.get("skills", [])) + [s.name for s in doc.skills]:
+            canonical = normalize_skill(str(name))
+            if canonical and canonical.lower() not in seen:
+                seen.add(canonical.lower())
+                merged.append(canonical)
+        profile["skills"] = merged
+        skills_source = "llm+lexicon"
+    else:
+        profile = resume_parser.to_profile(doc)
+        skills_source = "lexicon"
+    timings["profile"] = (time.time() - t) * 1000
+
+    t = time.time()
+    final_text = build_embedding_text(embed_text_in, profile if profile_source == "llm" else None)
+    provider = get_provider()
+    tokens = provider.count_tokens(final_text, as_query=True)
+    tokens_embedded = min(tokens, provider.max_tokens)
+    embedding = provider.embed_query(final_text)
+    timings["embed"] = (time.time() - t) * 1000
+
+    stats = {
+        "pages_total": extracted["pages_total"],
+        "pages_extracted": extracted["pages_extracted"],
+        "chars": len(resume_text),
+        "words": len(resume_text.split()),
+        "tokens": tokens,
+        "tokens_embedded": tokens_embedded,
+        "share_embedded": round(tokens_embedded / tokens, 3) if tokens else 1.0,
+        "sections_detected": [s.name for s in doc.sections],
+        "skill_count": len(profile.get("skills", [])),
+        "skills_source": skills_source,
+        "profile_source": profile_source,
+        "embedding_model": provider.model_name,
+    }
+
+    resume_id = None
+    try:
+        sha = hashlib.sha256(pdf_bytes).hexdigest()
+        resume_id = resume_store.upsert_resume(sha, extracted["pages_total"], resume_text, doc)
+    except Exception as e:
+        logger.error("Could not persist resume: %s", e)
+
+    logger.info("Processed resume resume_id=%s sections=%s skills=%d (%s) tokens=%d/%d profile=%s",
+                resume_id, stats["sections_detected"], stats["skill_count"], skills_source,
+                tokens_embedded, tokens, profile_source)
+
     return {
         "text": resume_text,
         "profile": profile,
         "embedding": embedding,
-        "embedding_dimension": len(embedding)
+        "embedding_dimension": len(embedding),
+        "doc": doc,
+        "resume_id": resume_id,
+        "stats": stats,
+        "timings_ms": timings,
     }
 
 

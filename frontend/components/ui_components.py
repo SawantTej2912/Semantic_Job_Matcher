@@ -268,3 +268,22 @@ def render_system_health(api_keys_count: int = 3) -> None:
     </div>
     """
     st.sidebar.markdown(model_html, unsafe_allow_html=True)
+
+
+def render_parsing_details(result: dict) -> None:
+    """Expander with how the resume was parsed and how much of it the embedding model saw."""
+    stats = result.get('parse_stats') or {}
+    if not stats:
+        return
+    with st.expander("Parsing details"):
+        st.write(f"**Sections detected:** {', '.join(stats.get('sections_detected', [])) or 'none'}")
+        st.write(f"**Skills:** {stats.get('skill_count', 0)} (source: {stats.get('skills_source', 'n/a')})")
+        st.write(f"**Profile source:** {stats.get('profile_source', 'n/a')}")
+        share = float(stats.get('share_embedded', 1.0))
+        st.write(f"**Share of resume seen by the embedding model:** {share * 100:.0f}%")
+        if share < 1.0:
+            st.caption("The rest of the resume is cut off by the model's 512-token limit. "
+                       "This is a known limitation, to be fixed in Phase 2.")
+        if result.get('resume_id'):
+            st.caption(f"resume_id: {result['resume_id']}")
+

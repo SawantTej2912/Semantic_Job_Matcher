@@ -4,6 +4,8 @@ Resume matching API routes with hardened error handling.
 Script Type: PERMANENT SERVICE (API endpoints)
 Purpose: HTTP interface for resume upload and job matching
 """
+from uuid import UUID
+
 from fastapi import APIRouter, UploadFile, File, HTTPException
 from pydantic import BaseModel, Field
 from typing import List, Dict, Optional
@@ -17,6 +19,8 @@ from app.services.resume_service import (
     RateLimitExhaustedError
 )
 from app.services.vector_search import search_similar_jobs, get_job_by_id
+from services.resume import store as resume_store
+from services.resume.parser import PARSER_VERSION
 
 
 logger = logging.getLogger(__name__)
@@ -27,7 +31,7 @@ router = APIRouter(prefix="/api/resume", tags=["resume"])
 class ResumeProfile(BaseModel):
     """Professional profile extracted from resume."""
     skills: List[str]
-    experience_years: int
+    experience_years: float
     summary: str
     key_strengths: List[str]
     education: Optional[str] = None
@@ -58,12 +62,74 @@ class JobMatch(BaseModel):
     skill_gap: Optional[SkillGapAnalysis] = None
 
 
+class ParseStats(BaseModel):
+    """Compact parsing/embedding stats shown in the UI."""
+    sections_detected: List[str] = []
+    skill_count: int = 0
+    skills_source: str = ""
+    profile_source: str = ""
+    share_embedded: float = 1.0
+
+
 class ResumeMatchResponse(BaseModel):
     """Response for resume matching."""
     profile: ResumeProfile
     matches: List[JobMatch]
     total_matches: int
     processing_time_ms: float
+    resume_id: Optional[str] = None
+    trace_id: Optional[str] = None
+    parse_stats: Optional[ParseStats] = None
+
+
+_PARSE_STAT_KEYS = ("sections_detected", "skill_count", "skills_source", "profile_source", "share_embedded")
+
+
+def _parse_stats(resume_data: Dict) -> Dict:
+    return {k: resume_data["stats"][k] for k in _PARSE_STAT_KEYS}
+
+
+def _record_trace(endpoint: str, resume_data: Optional[Dict], matches: List[Dict], timings: Dict,
+                  error: Optional[str] = None) -> Optional[str]:
+    """Persist a trace; never raises (a trace failure must not break the request)."""
+    try:
+        resume_data = resume_data or {}
+        return resume_store.insert_trace(
+            endpoint=endpoint,
+            resume_id=resume_data.get("resume_id"),
+            parser_version=PARSER_VERSION,
+            stats=resume_data.get("stats", {}),
+            matches=[{"job_uid": m["id"], "rank": i + 1, "similarity": m["similarity"]}
+                     for i, m in enumerate(matches)],
+            timings_ms={k: round(v, 1) for k, v in timings.items()},
+            error=error,
+        )
+    except Exception as e:
+        logger.error("Could not record resume trace: %s", e)
+        return None
+
+
+@router.get("/traces")
+async def list_resume_traces(limit: int = 20):
+    """Recent per-upload traces (stats, matches, timings; no resume text)."""
+    return resume_store.list_traces(max(1, min(limit, 200)))
+
+
+@router.get("/{resume_id}")
+async def get_resume(resume_id: UUID):
+    """Parsed document, contact and latest stats for a stored resume (not the extracted text)."""
+    row = resume_store.get_resume(str(resume_id))
+    if not row:
+        raise HTTPException(status_code=404, detail="Resume not found")
+    return row
+
+
+@router.delete("/{resume_id}")
+async def delete_resume(resume_id: UUID):
+    """Delete a stored resume; its traces are removed by cascade."""
+    if not resume_store.delete_resume(str(resume_id)):
+        raise HTTPException(status_code=404, detail="Resume not found")
+    return {"deleted": str(resume_id)}
 
 
 @router.post("/match", response_model=ResumeMatchResponse)
@@ -103,6 +169,9 @@ async def match_resume_to_jobs(
         500: Other processing errors
     """
     start_time = time.time()
+    resume_data = None
+    timings: Dict[str, float] = {}
+    job_matches: List[Dict] = []
     
     try:
         # Validate file type
@@ -131,19 +200,24 @@ async def match_resume_to_jobs(
                 detail=str(e)
             )
         
+        timings.update(resume_data['timings_ms'])
+
         # Get profile and embedding
         profile = resume_data['profile']
         embedding = resume_data['embedding']
         
         # Search for matching jobs
+        t = time.time()
         job_matches = search_similar_jobs(
             query_embedding=embedding,
             limit=limit,
             min_similarity=min_similarity
         )
+        timings['search'] = (time.time() - t) * 1000
         
         # Skill gap analysis for the top 3 matches in a single batched LLM call
         gap_by_job = {}
+        t = time.time()
         if include_skill_gap and job_matches:
             top_jobs = [get_job_by_id(job['id']) for job in job_matches[:3]]
             try:
@@ -152,6 +226,7 @@ async def match_resume_to_jobs(
                 raise HTTPException(status_code=429, detail=str(e))
             except Exception as e:
                 logger.warning(f"Skill gap analysis failed: {e}")
+        timings['skill_gap'] = (time.time() - t) * 1000
 
         matches_with_gap = []
         for job in job_matches:
@@ -162,17 +237,28 @@ async def match_resume_to_jobs(
         
         # Calculate processing time
         processing_time = (time.time() - start_time) * 1000
+        timings['total'] = processing_time
+        trace_id = _record_trace('match', resume_data, job_matches, timings)
         
         return ResumeMatchResponse(
             profile=ResumeProfile(**profile),
             matches=matches_with_gap,
             total_matches=len(matches_with_gap),
-            processing_time_ms=round(processing_time, 2)
+            processing_time_ms=round(processing_time, 2),
+            resume_id=resume_data.get('resume_id'),
+            trace_id=trace_id,
+            parse_stats=ParseStats(**_parse_stats(resume_data)),
         )
         
-    except HTTPException:
+    except HTTPException as e:
+        if e.status_code != 400:
+            timings['total'] = (time.time() - start_time) * 1000
+            _record_trace('match', resume_data, job_matches, timings, error=f"{e.status_code}: {e.detail}")
         raise
     except Exception as e:
+        logger.exception("Resume match failed")
+        timings['total'] = (time.time() - start_time) * 1000
+        _record_trace('match', resume_data, job_matches, timings, error=str(e))
         raise HTTPException(
             status_code=500,
             detail=f"Resume processing failed: {str(e)}"
@@ -188,6 +274,8 @@ async def analyze_resume(
     
     Useful for profile extraction only.
     """
+    start_time = time.time()
+    resume_data = None
     try:
         # Validate file type
         if not file.filename.lower().endswith('.pdf'):
@@ -208,15 +296,27 @@ async def analyze_resume(
                 detail=str(e)
             )
         
+        timings = dict(resume_data['timings_ms'])
+        timings['total'] = (time.time() - start_time) * 1000
+        trace_id = _record_trace('analyze', resume_data, [], timings)
+        
         return {
             "profile": resume_data['profile'],
             "text_length": len(resume_data['text']),
-            "embedding_dimension": resume_data['embedding_dimension']
+            "embedding_dimension": resume_data['embedding_dimension'],
+            "resume_id": resume_data.get('resume_id'),
+            "trace_id": trace_id,
+            "parse_stats": _parse_stats(resume_data),
         }
         
-    except HTTPException:
+    except HTTPException as e:
+        if e.status_code != 400:
+            _record_trace('analyze', resume_data, [], {'total': (time.time() - start_time) * 1000},
+                          error=f"{e.status_code}: {e.detail}")
         raise
     except Exception as e:
+        logger.exception("Resume analysis failed")
+        _record_trace('analyze', resume_data, [], {'total': (time.time() - start_time) * 1000}, error=str(e))
         raise HTTPException(
             status_code=500,
             detail=f"Resume analysis failed: {str(e)}"

@@ -173,9 +173,9 @@ keys that were pasted into the `keys` file (they entered a conversation transcri
 
 **Phase 0 — Foundation (`phase-0-foundation`, finishing)** [observability, partly]
 - Done: multi-source ingestion, dedup, freshness, pgvector, local embeddings, `eval_v1`, smoke eval.
-- 0.a Logging config + per-upload **resume trace** table (pages, chars, tokens, truncation, sections, skills + source,
+- 0.a (DONE 2026-12-18) Logging config + per-upload **resume trace** table (pages, chars, tokens, truncation, sections, skills + source,
   profile model, top matches + scores, stage latencies). No raw text unless a local debug flag is set.
-- 0.b **Resume parser v1 (deterministic):** section detection, dates, lexicon skills, contact block split out and never
+- 0.b (DONE 2026-12-18) **Resume parser v1 (deterministic):** section detection, dates, lexicon skills, contact block split out and never
   embedded → `resumes` table (JSONB document, `parser_version`, PDF sha256, extracted text kept, PDF not stored);
   delete endpoint. Measured issue it fixes: on the user's resume, skills = 0 although the lexicon finds 25.
 - 0.c Review → merge to `main`.
@@ -243,6 +243,7 @@ for LLM-generated labels; scheduled re-ingestion and a new frozen snapshot (`eva
 ## 10. Progress log
 | Date | What was done | Next |
 |------|---------------|------|
+| 2026-12-18 | Phase 0.a/0.b: logging config, `resumes` + `resume_traces` (migration 002), deterministic parser v1 (sections, contact split out of embedding, lexicon skills, education, experience years), trace/get/delete endpoints, UI "Parsing details"; 41 tests. Real resume: 30 skills (was 0), 2.3 yrs, 2 degrees, 50.7% of tokens reach the model | 0.c review + merge |
 | 2026-11-11 | Reviewed project state; discussed upgrade plan & gave feedback; created this file | User picks first phase + answers LLM budget |
 | 2026-12-16 | Snapshot eval_v1; title-mode smoke eval; company-clustering check (see §1) | User review → merge; start Phase 1 |
 | 2026-12-14 (pm) | Phase 0 built: 4 source adapters, normalization, dedup, freshness, pgvector + migrations, local embeddings, snapshots, KRaft Kafka, 33 tests; full ingestion run | Finish embeddings, snapshot v1, user review |

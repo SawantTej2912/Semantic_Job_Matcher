@@ -55,6 +55,15 @@ class EmbeddingProvider:
     def model_id(self) -> str:
         return f"{self.model_name}:{JOB_TEXT_VERSION}"
 
+    @property
+    def max_tokens(self) -> int:
+        return int(self._model.max_seq_length)
+
+    def count_tokens(self, text: str, as_query: bool = False) -> int:
+        """Token count the model would see before truncation (as_query adds the instruction prefix)."""
+        text = (self.query_instruction + text) if as_query else text
+        return len(self._model.tokenizer(text, add_special_tokens=True, truncation=False)['input_ids'])
+
     def embed_documents(self, texts: Sequence[str], batch_size: int = 32) -> np.ndarray:
         with self._lock:
             vectors = self._model.encode(list(texts), batch_size=batch_size, normalize_embeddings=True,
