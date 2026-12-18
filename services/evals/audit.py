@@ -1,0 +1,98 @@
+"""
+Human audit of LLM labels: deterministic stratified sample, label store, and agreement statistics.
+
+The sample is ~20% of judged pairs, taken per LLM-grade stratum by md5 order, then interleaved across strata by
+within-stratum rank so any prefix is itself roughly stratified (the user can stop early). The LLM grade is never
+sent to the labelling UI.
+"""
+import hashlib
+import math
+from typing import Dict, List, Optional, Tuple
+
+from services.evals import store
+
+AUDIT_FRACTION = 0.2
+AUDIT_SEED = 'audit-v1'
+LABELER = 'user'
+
+
+def _h(qid: str, uid: str) -> str:
+    return hashlib.md5(f"{AUDIT_SEED}|{qid}|{uid}".encode()).hexdigest()
+
+
+def audit_sample(llm_labels: Dict[str, Dict[str, int]], fraction: float = AUDIT_FRACTION) -> List[Tuple[str, str]]:
+    strata: Dict[int, List[Tuple[str, str]]] = {}
+    for qid, by_job in llm_labels.items():
+        for uid, g in by_job.items():
+            strata.setdefault(g, []).append((qid, uid))
+    keyed = []
+    for g, pairs in strata.items():
+        pairs.sort(key=lambda p: _h(*p))
+        take = min(len(pairs), max(1, math.ceil(len(pairs) * fraction)))
+        for rank, p in enumerate(pairs[:take]):
+            keyed.append(((rank + 0.5) / take, g, p))  # interleave strata by relative rank
+    keyed.sort(key=lambda t: (t[0], t[1], _h(*t[2])))
+    return [p for _, _, p in keyed]
+
+
+def cohen_kappa_quadratic(a: List[int], b: List[int], k: int = 4) -> float:
+    n = len(a)
+    if n == 0:
+        return float('nan')
+    obs = [[0] * k for _ in range(k)]
+    for x, y in zip(a, b):
+        obs[x][y] += 1
+    ra = [sum(r) for r in obs]
+    cb = [sum(obs[i][j] for i in range(k)) for j in range(k)]
+    num = den = 0.0
+    for i in range(k):
+        for j in range(k):
+            w = (i - j) ** 2 / (k - 1) ** 2
+            num += w * obs[i][j] / n
+            den += w * ra[i] * cb[j] / (n * n)
+    return 1.0 - num / den if den else float('nan')
+
+
+def _nn(x):
+    return None if isinstance(x, float) and math.isnan(x) else x
+
+
+def agreement(human: List[int], llm: List[int]) -> dict:
+    n = len(human)
+    conf = [[0] * 4 for _ in range(4)]  # rows human, cols llm
+    for h, l in zip(human, llm):
+        conf[h][l] += 1
+    return {
+        'n': n,
+        'exact': sum(h == l for h, l in zip(human, llm)) / n if n else None,
+        'within_1': sum(abs(h - l) <= 1 for h, l in zip(human, llm)) / n if n else None,
+        'weighted_kappa_quadratic': _nn(cohen_kappa_quadratic(human, llm)),  # None when undefined (no variance)
+        'confusion_human_rows_llm_cols': conf,
+    }
+
+
+def agreement_for_set(eval_set: str, labeler: str = LABELER) -> Optional[dict]:
+    llm = store.load_labels(eval_set, 'llm')
+    human = store.load_labels(eval_set, 'human', labeler)
+    h, l = [], []
+    for qid, by_job in human.items():
+        for uid, g in by_job.items():
+            if uid in llm.get(qid, {}):
+                h.append(g)
+                l.append(llm[qid][uid])
+    return agreement(h, l) if h else None
+
+
+def next_item(eval_set: str, labeler: str = LABELER) -> dict:
+    """Next unaudited pair (without the LLM grade) plus progress."""
+    llm = store.load_labels(eval_set, 'llm')
+    sample = audit_sample(llm)
+    done = store.load_labels(eval_set, 'human', labeler)
+    done_pairs = {(q, u) for q, by in done.items() for u in by}
+    n_done = sum(1 for p in sample if p in done_pairs)
+    item = {'done': n_done, 'total': len(sample), 'pair': None}
+    for qid, uid in sample:
+        if (qid, uid) not in done_pairs:
+            item['pair'] = (qid, uid)
+            break
+    return item

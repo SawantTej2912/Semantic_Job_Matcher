@@ -1,4 +1,3 @@
-
 fastapi
 uvicorn[standard]
 pydantic-settings
@@ -6,5 +5,7 @@ pymupdf
 python-multipart
 numpy
 psycopg2-binary
-google-genai
 tenacity
+pyyaml
+requests
+sentence-transformers

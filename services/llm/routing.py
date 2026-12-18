@@ -1,0 +1,51 @@
+"""Task -> provider chain routing, with the PII guard for tasks that carry resume data."""
+import logging
+import os
+from typing import Dict, List, Tuple
+
+logger = logging.getLogger(__name__)
+
+CLOUD_PROVIDERS = {"groq", "gemini"}
+KNOWN_PROVIDERS = CLOUD_PROVIDERS | {"ollama"}
+
+TASKS: Dict[str, dict] = {
+    "resume_profile": {"chain": ["ollama"], "json": True, "contains_resume_data": True},
+    "skill_gap": {"chain": ["ollama"], "json": True, "contains_resume_data": True},
+    "eval_generate": {"chain": ["groq", "gemini", "ollama"], "json": False, "contains_resume_data": False},
+    # Judge should differ from the generator where possible.
+    "eval_judge": {"chain": ["gemini", "groq"], "json": True, "contains_resume_data": False},
+}
+
+
+def _truthy(value: str) -> bool:
+    return (value or "").strip().lower() in ("1", "true", "yes", "on")
+
+
+def cloud_resume_data_allowed() -> bool:
+    return _truthy(os.getenv("LLM_ALLOW_CLOUD_RESUME_DATA", "false"))
+
+
+def task_config(task: str) -> dict:
+    if task not in TASKS:
+        raise ValueError(f"Unknown LLM task: {task}")
+    return TASKS[task]
+
+
+def resolve_chain(task: str) -> Tuple[List[str], List[Tuple[str, str]]]:
+    """Returns (usable providers in order, [(provider, reason)] for providers skipped by routing/PII guard)."""
+    cfg = task_config(task)
+    override = os.getenv(f"LLM_ROUTE_{task.upper()}", "").strip()
+    chain = [p.strip().lower() for p in override.split(",") if p.strip()] if override else list(cfg["chain"])
+
+    usable, skipped = [], []
+    for provider in chain:
+        if provider not in KNOWN_PROVIDERS:
+            logger.warning("Task %s: unknown provider %r in route, ignoring", task, provider)
+            skipped.append((provider, "unknown_provider"))
+        elif cfg["contains_resume_data"] and provider in CLOUD_PROVIDERS and not cloud_resume_data_allowed():
+            logger.warning("Task %s carries resume data: skipping cloud provider %s "
+                           "(set LLM_ALLOW_CLOUD_RESUME_DATA=true to allow)", task, provider)
+            skipped.append((provider, "pii_guard"))
+        else:
+            usable.append(provider)
+    return usable, skipped

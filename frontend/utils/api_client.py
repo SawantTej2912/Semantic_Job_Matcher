@@ -1,15 +1,18 @@
 """
 API client for backend communication.
 """
+import os
 import requests
 from typing import Optional, Dict
 import streamlit as st
+
+_DEFAULT_BACKEND = os.getenv("BACKEND_URL", "http://backend:8000")
 
 
 class BackendAPI:
     """Client for communicating with the backend API."""
     
-    def __init__(self, base_url: str = "http://backend:8000"):
+    def __init__(self, base_url: str = _DEFAULT_BACKEND):
         """
         Initialize API client.
         
@@ -68,7 +71,7 @@ class BackendAPI:
                 f"{self.base_url}/api/resume/match",
                 files=files,
                 params=params,
-                timeout=60  # 60 second timeout for processing
+                timeout=180  # local LLM profile + skill gap can take 35-90 s (cold model)
             )
             
             if response.status_code == 200:
@@ -99,5 +102,42 @@ class BackendAPI:
             if response.status_code == 200:
                 return response.json()
             return None
+        except Exception:
+            return None
+
+    def get_evaluation_latest(self) -> Optional[Dict]:
+        """
+        Fetch latest retrieval evaluation metrics (from evaluate_retrieval.py output).
+        """
+        try:
+            response = requests.get(
+                f"{self.base_url}/api/evaluation/latest",
+                timeout=15,
+            )
+            if response.status_code == 200:
+                return response.json()
+            return None
+        except Exception:
+            return None
+
+    def get_audit_next(self, eval_set: str = "v1") -> Optional[Dict]:
+        try:
+            r = requests.get(f"{self.base_url}/api/evaluation/audit/next", params={"eval_set": eval_set}, timeout=30)
+            return r.json() if r.status_code == 200 else None
+        except Exception:
+            return None
+
+    def submit_audit_label(self, query_id: str, job_uid: str, grade: int, eval_set: str = "v1") -> bool:
+        try:
+            r = requests.post(f"{self.base_url}/api/evaluation/audit/label", timeout=30,
+                              json={"eval_set": eval_set, "query_id": query_id, "job_uid": job_uid, "grade": grade})
+            return r.status_code == 200
+        except Exception:
+            return False
+
+    def get_audit_agreement(self, eval_set: str = "v1") -> Optional[Dict]:
+        try:
+            r = requests.get(f"{self.base_url}/api/evaluation/audit/agreement", params={"eval_set": eval_set}, timeout=30)
+            return r.json() if r.status_code == 200 else None
         except Exception:
             return None

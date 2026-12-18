@@ -1,30 +1,65 @@
+x-db-env: &db-env
+  POSTGRES_HOST: postgres
+  POSTGRES_DB: jobs
+  POSTGRES_USER: user
+  POSTGRES_PASSWORD: pass
+
+x-embedding-env: &embedding-env
+  EMBEDDING_MODEL: ${EMBEDDING_MODEL:-BAAI/bge-base-en-v1.5}
+  EMBEDDING_DEVICE: cpu
+  HF_HOME: /models/huggingface
+
 services:
   backend:
     build:
       context: .
       dockerfile: backend/Dockerfile
     container_name: backend
+    env_file:
+      - .env
     ports:
       - "8000:8000"
     environment:
-      - PORT=8000
-      - HOST=0.0.0.0
-      - KAFKA_BROKER=kafka:9092
-      - REDIS_HOST=redis
-      - POSTGRES_HOST=postgres
-      - POSTGRES_DB=jobs
-      - POSTGRES_USER=user
-      - POSTGRES_PASSWORD=pass
-      - GEMINI_API_KEY=${GEMINI_API_KEY}
-      - GEMINI_API_KEYS=${GEMINI_API_KEYS}
-      - PYTHONUNBUFFERED=1
+      <<: [*db-env, *embedding-env]
+      PORT: 8000
+      HOST: 0.0.0.0
+      KAFKA_BROKER: kafka:9092
+      REDIS_HOST: redis
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_API_KEYS: ${GEMINI_API_KEYS:-}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434/v1}
+      LLM_ALLOW_CLOUD_RESUME_DATA: ${LLM_ALLOW_CLOUD_RESUME_DATA:-false}
+      RESUME_RETRIEVAL: ${RESUME_RETRIEVAL:-dense}
+      RESUME_SENIORITY_ADJUST: ${RESUME_SENIORITY_ADJUST:-false}
+      RESUME_DIVERSITY_CAP: ${RESUME_DIVERSITY_CAP:-2}
+      RESUME_RERANK: ${RESUME_RERANK:-off}
+      RESUME_RERANK_TOPK: ${RESUME_RERANK_TOPK:-50}
+      RERANK_DEVICE: cpu
+      PYTHONUNBUFFERED: 1
     depends_on:
-      - kafka
-      - redis
       - postgres
+      - redis
     volumes:
       - .:/app
+      - model_cache:/models
     working_dir: /app/backend
+
+  # Embeds new/changed postings with the local model (same image as the backend).
+  embedder:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: embedder
+    command: [ "python", "-m", "services.embeddings.embed_jobs", "--loop", "60" ]
+    working_dir: /app
+    environment:
+      <<: [*db-env, *embedding-env]
+      PYTHONUNBUFFERED: 1
+    depends_on:
+      - postgres
+    volumes:
+      - model_cache:/models
 
   frontend:
     build:
@@ -40,34 +75,35 @@ services:
     volumes:
       - ./frontend:/app
 
-  zookeeper:
-    image: confluentinc/cp-zookeeper:7.4.0
-    container_name: zookeeper
-    environment:
-      ZOOKEEPER_CLIENT_PORT: 2181
-      ZOOKEEPER_TICK_TIME: 2000
-    ports:
-      - "2181:2181"
-
+  # Single-node Kafka in KRaft mode (no ZooKeeper).
   kafka:
     image: confluentinc/cp-kafka:7.4.0
     container_name: kafka
-    depends_on:
-      - zookeeper
     ports:
       - "9092:9092"
       - "29092:29092"
     environment:
-      KAFKA_BROKER_ID: 1
-      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
-      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,PLAINTEXT_HOST://localhost:29092
-      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
-      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      CLUSTER_ID: 'q1Sh-9_ISia_zwGINzRvyQ'
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: 'broker,controller'
+      KAFKA_CONTROLLER_QUORUM_VOTERS: '1@kafka:29093'
+      KAFKA_LISTENERS: 'PLAINTEXT://kafka:9092,CONTROLLER://kafka:29093,PLAINTEXT_HOST://0.0.0.0:29092'
+      KAFKA_ADVERTISED_LISTENERS: 'PLAINTEXT://kafka:9092,PLAINTEXT_HOST://localhost:29092'
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: 'CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT'
+      KAFKA_CONTROLLER_LISTENER_NAMES: 'CONTROLLER'
+      KAFKA_INTER_BROKER_LISTENER_NAME: 'PLAINTEXT'
+      KAFKA_LOG_DIRS: '/tmp/kraft-combined-logs'
       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
       KAFKA_AUTO_CREATE_TOPICS_ENABLE: 'true'
+      KAFKA_NUM_PARTITIONS: 1               # one partition keeps board messages in order
+      KAFKA_MESSAGE_MAX_BYTES: 5242880
+      KAFKA_HEAP_OPTS: '-Xms256m -Xmx512m'
 
   postgres:
-    image: postgres:15
+    image: pgvector/pgvector:pg15
     container_name: postgres
     environment:
       POSTGRES_USER: user
@@ -87,16 +123,10 @@ services:
     depends_on:
       - kafka
       - postgres
-      - redis
     environment:
-      - KAFKA_BROKER=kafka:9092
-      - POSTGRES_HOST=postgres
-      - POSTGRES_DB=jobs
-      - POSTGRES_USER=user
-      - POSTGRES_PASSWORD=pass
-      - REDIS_HOST=redis
-      - GEMINI_API_KEY=${GEMINI_API_KEY}
-      - PYTHONUNBUFFERED=1
+      <<: *db-env
+      KAFKA_BROKER: kafka:9092
+      PYTHONUNBUFFERED: 1
 
   kafka_producer:
     build:
@@ -107,8 +137,9 @@ services:
     depends_on:
       - kafka
     environment:
-      - KAFKA_BROKER=kafka:9092
-      - PYTHONUNBUFFERED=1
+      KAFKA_BROKER: kafka:9092
+      INGEST_INTERVAL_HOURS: ${INGEST_INTERVAL_HOURS:-12}
+      PYTHONUNBUFFERED: 1
 
   redis:
     image: redis:alpine
@@ -116,15 +147,6 @@ services:
     ports:
       - "6379:6379"
 
-  redis_client:
-    build:
-      context: ./services/redis
-      dockerfile: Dockerfile
-    container_name: redis_client
-    depends_on:
-      - redis
-    environment:
-      - REDIS_HOST=redis
-
 volumes:
   postgres_data:
+  model_cache:

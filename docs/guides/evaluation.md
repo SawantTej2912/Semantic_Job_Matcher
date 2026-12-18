@@ -1,0 +1,154 @@
+# Evaluation harness (`services/evals`)
+
+Retrieval quality is measured on a frozen snapshot (`eval_v1`: 7,275 searchable postings, 122 companies; see
+`services/db/snapshot.py`) with a labelled query set. The live corpus (`public`) is never used for evaluation.
+Numbers recorded in `update.md` come from `backend/data/eval/v1/results/*.json`.
+
+## Query set: synthetic personas
+- `services/evals/personas.py` builds a deterministic (seeded) plan: 18 role families present in the corpus
+  (backend, frontend, full stack, ML, data eng, data science, infra/SRE, security, mobile, product, design,
+  sales AE, solutions, customer success, marketing, recruiting, finance, ops) x seniority (Junior/Mid/Senior/Lead,
+  roughly corpus-weighted) x varied skills, location and remote preference. Default 60 personas.
+- Each persona's plain-text resume is written by `complete(task="eval_generate")` (Groq first). Names come from a fixed fake
+  list, emails are `@example.com`. Personas are **not** derived from any posting (that would be circular).
+- Stored in Postgres (`eval_queries`) and committed as `backend/data/eval/v1/queries.jsonl` (synthetic, no real data).
+  Each row records the generator provider and model.
+
+## Candidate pooling
+For every query the pool is the union of
+1. dense top-30: the baseline path itself (`parse_resume` -> `render_for_embedding` -> `embed_query` -> `search_similar_jobs(schema='eval_v1')`), and
+2. lexical top-30: Postgres full-text (`ts_rank_cd`, title weight A, description weight B, OR-query of the persona's title words and parsed
+   skills), computed on the fly over `eval_v1.searchable_jobs` (no changes to the snapshot).
+The two legs overlap little, so pools are ~59 postings per query. Only canonical (searchable) postings exist in the snapshot's search view, so
+labels are at dup-group level by construction.
+
+## Judging (graded 0-3, LLM)
+Task `eval_judge` (Gemini first, Groq fallback). **The judge must differ from the generator**: the generator's provider is removed from the
+judge chain; if nothing else is available the query is skipped and reported, never self-judged. Rubric (also in the prompt):
+
+| Grade | Meaning |
+|---|---|
+| 3 | strong fit: role family, seniority and core skills match; the candidate would plausibly apply |
+| 2 | reasonable fit: same role family, minor seniority or skill gaps |
+| 1 | weak: adjacent role family or large gaps |
+| 0 | not relevant |
+
+7 candidates per call (resume once, jobs delimited as data: title, company, seniority, locations, workplace type, first 1200 chars of the
+description), shuffled deterministically so retrieval rank does not leak. The JSON answer `{grades:[{job_uid, grade, reason}]}` must contain exactly the
+batch's job_uids (otherwise one re-ask, then the batch is skipped). Responses are cached. Judging is resumable (already-labelled pairs are skipped),
+retries transient 503/429 with backoff and stops cleanly when quota runs out.
+
+Labels live in `eval_labels` (`label_source` `llm` or `human`) and are exported to `backend/data/eval/v1/labels_llm.jsonl`.
+
+## Human audit
+`audit.audit_sample` deterministically picks ~20% of judged pairs, stratified by LLM grade (md5 order, interleaved across strata so stopping early still
+gives a stratified prefix). The Streamlit tab **Label audit** shows one pair at a time (candidate summary and full resume, job title, company,
+seniority, description excerpt), hides the LLM grade, and stores the user's 0-3 grade as `label_source='human', labeler='user'`.
+API: `GET /api/evaluation/audit/next`, `POST /api/evaluation/audit/label`, `GET /api/evaluation/audit/agreement`.
+
+```bash
+POSTGRES_HOST=localhost ~/.venvs/semantic-job-matcher/bin/python backend/scripts/eval_agreement.py --eval-set v1
+```
+prints weighted Cohen's kappa (quadratic), exact and +-1 agreement and the confusion matrix, or "no human labels yet".
+
+## Metrics (`services/evals/metrics.py`)
+Per query, then mean over queries with a 95% percentile bootstrap CI (1,000 resamples over queries, fixed seed):
+nDCG@10 (gain 2^g-1, ideal from all judged labels of the query), Recall@10 / Recall@30 (relevant = grade >= 2, denominator = judged relevant for that
+query), MRR@10 (first grade >= 2), judged@10 (share of the top 10 that has a label; unjudged count as grade 0). Queries with no relevant judged
+posting are excluded from recall/MRR/nDCG (count reported). `paired_bootstrap(a, b)` compares two systems on shared queries (mean difference, CI,
+P(diff <= 0)); Phase 2 uses it.
+
+Caveat: the dense top-30 is pooled, so the baseline's judged@10 is 1.0 by construction; a different system's top results that are unjudged score 0.
+Judged@10 shows how much a new system leaves the labelled pool; label its new results before trusting it.
+
+## How to run
+```bash
+set -a; . ./.env; set +a; export POSTGRES_HOST=localhost
+PY=~/.venvs/semantic-job-matcher/bin/python
+$PY -m services.db.migrate     # applies migrations/004_evalsets.sql
+$PY -m services.evals.build generate --n 60      # resumable
+$PY -m services.evals.build judge                # resumable; run in the background
+$PY -m services.evals.build export               # queries.jsonl + labels_llm.jsonl
+$PY -m services.evals.build import               # fresh clone: load the committed JSONL into Postgres
+$PY backend/scripts/run_eval.py --eval-set v1 --system baseline   # writes results/baseline.json and prints the table
+$PY -m pytest -q tests/test_evals.py
+```
+`backend/scripts/evaluate_retrieval.py` (title/synthetic smoke test) remains as a pipeline check only; it is not a quality baseline.
+
+## Experiments (Phase 2)
+Every retrieval change is a *system*: a function `resume_text, schema -> ranked job_uids (top 30)` registered in `SYSTEMS` in
+`backend/scripts/run_eval.py` (`baseline`, `sections_max`, `sections_top2`, `sections_weighted`). To add one, write the function, add it to `SYSTEMS`, run it.
+
+```bash
+$PY backend/scripts/run_eval.py --eval-set v1 --system baseline
+$PY backend/scripts/run_eval.py --eval-set v1 --system sections_max --judge-missing --compare baseline   # run in the background
+```
+- `--judge-missing` collects the system's top-10 (query, job) pairs that have no label and judges them with the normal judge (same rubric, judge != generator,
+  resumable, response cache on). `GEMINI_MODEL` is set to `gemini-3.1-flash-lite` for the run (`--judge-model`), the model behind most v1 labels. Ollama is never a judge.
+  If quota runs out it stops cleanly, scoring still happens, and `judged@10` / `judged@30` show how much of the system's output is labelled. Labels are stored in
+  `eval_labels`; run `python -m services.evals.build export` afterwards to refresh `labels_llm.jsonl`.
+- `--compare baseline` re-scores the baseline's stored rankings (`results/baseline.json` keeps `rankings`) under the *current* labels, so both systems see the same
+  label set, then prints per metric: system mean, baseline mean, delta and a paired-bootstrap 95% CI of the delta (1,000 resamples, seed 13) over queries whose
+  top-10 is fully judged for both. Written to `results/<system>_vs_baseline.json` together with per-seniority / per-family mean deltas (means only).
+- Metrics: nDCG@10, Recall@10/30, MRR@10, `precision@10` (binary, grade >= 2; unjudged = non-relevant), judged@10, judged@30. Recall@30 counts unlabelled results as
+  non-relevant and only the top-10 is judged on demand, so it is biased against systems that leave the pool; read it together with judged@30.
+- The v1 labels stay fixed (the judge over-grades 3 vs the human audit, kappa 0.65); a stricter rubric belongs in a future label set, never mixed into v1.
+
+### Experiment 1: section-wise resume embedding (`services/retrieval/resume_query.py`)
+Each parsed section (heading + text, contact block excluded; sections over the model limit split into windows of <= 400 tokens with 50 overlap) is embedded
+with `embed_query`. Candidates = union of the top-200 jobs per section vector (exact search); each vector's cosine to every candidate is then aggregated:
+`sections_max` (max), `sections_top2` (mean of the two best, max if one), `sections_weighted` (weighted mean; experience 1.0, projects 0.8, skills 0.8, summary 0.6,
+other 0.4, education 0.3; chunks of a section share its weight).
+
+**Decision rule (written before the results were seen).** A variant wins only if (a) the 95% CI of its nDCG@10 delta excludes 0 on the paired query set and
+(b) the Recall@30 and precision@10 deltas are not significantly worse (CI upper bound > 0). With three variants, the winner is the one with the largest nDCG@10
+gain; since three comparisons are made, a marginal CI is treated with caution (no multiple-comparison correction is applied; a Bonferroni 98.3% interval is also
+reported where it changes the verdict). If no variant wins, the baseline stays and the product path is not touched.
+
+**Result (2026-12-18, v1 labels, 52-54 paired queries):** no variant won. nDCG@10 delta vs baseline: `sections_max` -0.038 [-0.073, -0.010], `sections_top2`
+-0.003 [-0.027, +0.019], `sections_weighted` -0.041 [-0.069, -0.015]. The baseline stays; see `update.md` section 1 for the full table. Queries whose only allowed judge
+(Groq, for Gemini-written personas) was out of quota are excluded from the paired sets.
+
+### Experiments 2-4: hybrid, seniority adjustment, diversity cap (`services/retrieval/pipeline.py`)
+Each is ONE change against the baseline (single resume vector, exact dense search), measured separately with `--judge-missing --compare baseline`;
+parameters below are fixed in advance and are not tuned on the eval results. The same code serves the product path
+(`RESUME_RETRIEVAL`, `RESUME_SENIORITY_ADJUST`, `RESUME_DIVERSITY_CAP`). Additionally reported for every system: `max_company_share@10` (largest count
+of one company in the top 10 / 10) and `distinct_companies@10`.
+
+- **`hybrid_rrf`**: dense top-100 + lexical top-100 fused with Reciprocal Rank Fusion (k = 60), top 30 returned. Lexical leg: Postgres full-text on the stored `fts`
+  column (`ts_rank_cd`, OR query), the query built by the pooling builder `lexical_terms` from the parsed resume only (skills + job-title words found in the experience section;
+  the persona spec is never used). **Rule (written before the run):** wins if the 95% CI of the nDCG@10 delta excludes 0 on the positive side and the
+  precision@10 delta is not significantly worse (CI upper bound > 0).
+- **`seniority_adjust`**: candidate seniority from the parsed resume only (`services/resume/seniority.py`: experience years < 2 Junior, < 5 Mid, < 9 Senior, else Lead;
+  lead/principal/staff/head/director/manager in any parsed title -> Lead; an intern / new-grad most recent title -> Junior; unknown if nothing is parsed). Dense top-100
+  re-ranked by cosine + 0.02 (same level as the job) / 0 (adjacent) / -0.02 (two or more levels apart) / 0 (either unknown); top 30. **Rule:** same as `hybrid_rrf`;
+  per-seniority mean deltas are also reported (Junior, baseline nDCG@10 0.592, is the weakest slice). Diagnostic only: agreement of the derived level with the persona label.
+- **`diversity_cap`**: baseline ranking (dense top-100), at most 2 results per company within the top 10 (excess items move down, order otherwise preserved), positions 11-30 are the
+  remainder in original order. This is a UX constraint, so **the rule is non-inferiority:** accept if the lower bound of the nDCG@10 delta 95% CI > -0.02 AND `max_company_share@10` decreases (mean delta < 0). Both are reported.
+- **Combination:** if two or more experiments are accepted, one combined system (order hybrid -> seniority adjust -> diversity cap) is compared with the baseline and with the best single accepted
+  experiment. It is accepted only if it beats the best single one by the superiority rule, or (when the only addition is the diversity cap) it passes the non-inferiority rule against it.
+  In a hybrid system the seniority bonus is expressed in RRF units: +/-(1/61 - 1/64) = 0.00078, the score gap of ranks 1 and 4 (+/-0.02 cosine is about three ranks at the top of a dense list).
+- Paired sets, judging and bootstrap are as in experiment 1 (queries fully judged at 10 for both systems; 1,000 resamples, seed 13). Each run's decision is also written to `results/<system>_vs_baseline.json` (`decision`).
+
+**Results (2026-12-18, v1 labels, 55-56 paired queries):** `hybrid_rrf` nDCG@10 -0.105 [-0.142, -0.069] (rejected); `seniority_adjust` -0.027 [-0.058, +0.004] (rejected);
+`diversity_cap` +0.000 [-0.015, +0.015] with `max_company_share@10` 0.436 -> 0.202 (accepted, non-inferiority). Only one was accepted, so no combination was run. Full tables in `update.md` section 1.
+The product path reads `RESUME_RETRIEVAL` (default `dense`), `RESUME_SENIORITY_ADJUST` (default `false`), `RESUME_DIVERSITY_CAP` (default `2`; `0` = off).
+
+### Experiment 5: cross-encoder rerank (`services/retrieval/rerank.py`, systems `rerank_ce`, `rerank_ce20`)
+`BAAI/bge-reranker-base` (sentence-transformers `CrossEncoder`, fp32). The dense top-K (K = 50) is rescored by the cross-encoder, the best 30 are returned, then the
+accepted per-company cap 2 is applied, so the comparison reference is **`diversity_cap`** ("current"): `--compare diversity_cap`. Pair construction (fixed in advance, not tuned): query = first 220
+tokens of `render_for_embedding(doc)` (contact-free; experiment 1 suggests the head carries the signal); document = `title | company | seniority` (<= 28 tokens) + the head of the posting
+text, 288 tokens in total (220 + 288 + 4 special tokens = 512), truncated with the reranker's own tokenizer.
+
+**Rule (written before the run).** Quality: accept if the 95% CI of the nDCG@10 delta vs `diversity_cap` excludes 0 on the positive side AND the precision@10 delta is not significantly worse
+(CI upper bound > 0) (paired bootstrap, 1,000 resamples, seed 13, queries fully judged at 10 for both). Latency: the rerank step for 50 pairs must take <= 3.0 s median on the backend
+Docker container (CPU), measured over >= 10 synthetic resume queries (median and p90). Quality win with a latency failure is reported as "quality win, latency fail", and exactly ONE fallback is
+tried: rerank the dense top-20 (`rerank_ce20`, same quality rule, latency measured the same way). No further iteration. Eval-time reranking is measured on the host (MPS) and product latency in
+Docker (CPU) separately. Judging: `--judge-missing` with `gemini-3.1-flash-lite`, no Ollama judge, Groq retries capped at 2 (Groq-only queries are skipped when it is rate limited).
+Also reported: per-seniority mean deltas, `max_company_share@10`, `judged@10`.
+
+**Result (2026-12-18, v1 labels, 52 paired queries; 4 queries only Groq could judge were skipped after Groq rate limits, 162 pairs pending, 2 retries max):** REJECTED on quality; no fallback was run (the
+fallback is only for a quality win with a latency failure). Delta vs `diversity_cap` [95% CI]: nDCG@10 -0.079 [-0.128, -0.031] (0.585 vs 0.664), P@10 -0.104 [-0.150, -0.058], MRR@10 -0.123 [-0.202, -0.045],
+Recall@10 -0.032 [-0.049, -0.015], `max_company_share@10` +0.023 [+0.006, +0.044]; judged@10 system 0.979 on all 56 (1.000 on the 52 paired). Rerank step latency for 50 pairs (12 synthetic queries, warm-up
+discarded, `backend/scripts/bench_rerank.py`): host MPS median 3.05 s / p90 3.12 s; Docker CPU median 15.9 s / p90 18.1 s (budget 3.0 s: also failed). Product path unchanged: `RESUME_RERANK` defaults to `off`
+(the option exists in `pipeline.py`, opt-in only). Full table in `update.md` section 1.

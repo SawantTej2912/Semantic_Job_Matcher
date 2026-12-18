@@ -263,8 +263,43 @@ def render_system_health(api_keys_count: int = 3) -> None:
     model_html = """
     <div class="metric-card" style="margin-top: 10px;">
         <div style="color: #9ca3af; font-size: 0.85rem;">Model</div>
-        <div style="color: #ffffff; font-weight: 600; margin-top: 5px;">gemini-2.5-flash-lite</div>
+        <div style="color: #ffffff; font-weight: 600; margin-top: 5px;">Ollama (local)</div>
         <div style="color: #10b981; font-size: 0.75rem; margin-top: 3px;">30 RPM per key</div>
     </div>
     """
     st.sidebar.markdown(model_html, unsafe_allow_html=True)
+
+
+def render_parsing_details(result: dict) -> None:
+    """Expander with how the resume was parsed and how much of it the embedding model saw."""
+    stats = result.get('parse_stats') or {}
+    if not stats:
+        return
+    with st.expander("Parsing details"):
+        st.write(f"**Sections detected:** {', '.join(stats.get('sections_detected', [])) or 'none'}")
+        st.write(f"**Skills:** {stats.get('skill_count', 0)} (source: {stats.get('skills_source', 'n/a')})")
+        st.write(f"**Profile source:** {stats.get('profile_source', 'n/a')}"
+                 f" (parser v{stats.get('parser_version', 'n/a')})")
+        g = stats.get('grounding') or {}
+        if g:
+            st.write(f"**LLM skills kept:** {g.get('llm_skills_kept', 0)}/{g.get('llm_skills_total', 0)}"
+                     f", {g.get('llm_skills_dropped', 0)} dropped as not found in resume")
+            st.write(f"**Experience/projects kept:** {g.get('entries_kept', 0)}/{g.get('entries_total', 0)}"
+                     f" ({stats.get('experience_entries', 0)} jobs, {stats.get('projects', 0)} projects); "
+                     f"bullets kept {g.get('bullets_kept', 0)}/{g.get('bullets_total', 0)}")
+        gg = stats.get('gap_grounding') or {}
+        if gg:
+            st.write(f"**Skill-gap skills kept:** missing {gg.get('missing_kept', 0)}/{gg.get('missing_total', 0)}"
+                     f", matching {gg.get('matching_kept', 0)}/{gg.get('matching_total', 0)}")
+        r = {k: v for k, v in (stats.get('redaction') or {}).items() if v}
+        if stats.get('redaction') is not None and stats.get('profile_source') == 'llm':
+            st.write("**Redacted before the local LLM:** "
+                     + (", ".join(f"{v} {k}" for k, v in r.items()) or "nothing found"))
+        share = float(stats.get('share_embedded', 1.0))
+        st.write(f"**Share of resume seen by the embedding model:** {share * 100:.0f}%")
+        if share < 1.0:
+            st.caption("The rest of the resume is cut off by the model's 512-token limit. "
+                       "This is a known limitation, to be fixed in Phase 2.")
+        if result.get('resume_id'):
+            st.caption(f"resume_id: {result['resume_id']}")
+

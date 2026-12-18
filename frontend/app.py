@@ -13,6 +13,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 from components.ui_components import (
     render_job_card,
     render_profile_summary,
+    render_parsing_details,
     render_system_health,
     render_circular_progress
 )
@@ -46,7 +47,7 @@ def render_header():
                 AI-Powered Job Matching & Career Intelligence
             </p>
             <p style="color: #9ca3af; font-size: 0.95rem;">
-                Powered by Multi-Key Gemini AI with Advanced Skill Gap Analysis
+                Local embeddings + local LLM (Ollama) for resume analysis
             </p>
         </div>
     """, unsafe_allow_html=True)
@@ -122,6 +123,107 @@ def render_sidebar():
     return num_matches, min_similarity, include_skill_gap
 
 
+def render_system_analytics_tab():
+    """Display latest offline retrieval evaluation metrics."""
+    st.markdown("## System Analytics")
+    st.markdown(
+        "Synthetic-resume retrieval evaluation: **Hit Rate@1**, **Precision@3**, and **Recall@5** "
+        "(ground truth = randomly sampled source job; synthetic ideal resume generated via the eval_generate LLM route)."
+    )
+    if st.button("Refresh metrics", key="refresh_eval_metrics"):
+        st.rerun()
+
+    data = api.get_evaluation_latest()
+    if not data:
+        st.info(
+            "No evaluation file is available yet. Run the evaluation script from the "
+            "repo (with Postgres running), then refresh this page."
+        )
+        st.code(
+            "docker compose exec backend python scripts/evaluate_retrieval.py",
+            language="bash",
+        )
+        return
+
+    m = data.get("metrics") or {}
+    col1, col2, col3 = st.columns(3)
+    with col1:
+        st.metric("Hit Rate@1", f"{m.get('hit_rate_at_1', 0):.4f}")
+    with col2:
+        st.metric("Precision@3", f"{m.get('precision_at_3', 0):.4f}")
+    with col3:
+        st.metric("Recall@5", f"{m.get('recall_at_5', 0):.4f}")
+
+    st.caption(
+        f"Generated: {data.get('generated_at', '—')} · "
+        f"Queries: {data.get('num_queries', '—')} · "
+        f"Corpus: {data.get('corpus_size', '—')} jobs"
+    )
+
+    rows = data.get("per_query") or []
+    if rows:
+        st.markdown("### Per-query summary")
+        table_data = []
+        for r in rows:
+            table_data.append(
+                {
+                    "Source job ID": r.get("source_job_id", ""),
+                    "Position": r.get("position", ""),
+                    "Company": r.get("company", ""),
+                    "Rank": r.get("rank", ""),
+                    "H@1": f"{r.get('hit_rate_at_1', 0):.4f}",
+                    "P@3": f"{r.get('precision_at_3', 0):.4f}",
+                    "R@5": f"{r.get('recall_at_5', 0):.4f}",
+                }
+            )
+        st.dataframe(table_data, use_container_width=True, hide_index=True)
+
+
+def render_label_audit_tab():
+    """Blind human audit of LLM relevance labels (roadmap 1.c). The LLM grade is never sent to the browser."""
+    st.markdown("## Label audit")
+    st.caption("Grade how well the job fits the candidate. 3 = strong fit (role family, seniority and core skills match; "
+               "would plausibly apply), 2 = reasonable fit (same role family, minor gaps), 1 = weak (adjacent role or "
+               "large gaps), 0 = not relevant. The LLM's grade is hidden until you submit.")
+    item = api.get_audit_next()
+    if item is None:
+        st.error("Could not load audit items (is the backend up, and has judging finished?).")
+        return
+    total, done = item["total"], item["done"]
+    st.progress(done / total if total else 0.0, text=f"{done} / {total} audited")
+    pair = item.get("pair")
+    if not pair:
+        st.success("All sampled pairs are audited." if total else "No LLM labels yet.")
+        stats = api.get_audit_agreement()
+        if stats and stats.get("n"):
+            st.write({k: stats[k] for k in ("n", "exact", "within_1", "weighted_kappa_quadratic")})
+        return
+    p, job = pair["persona"], pair["job"]
+    col_a, col_b = st.columns(2)
+    with col_a:
+        st.markdown("### Candidate (synthetic)")
+        st.write(f"**{p['target_title']}**, {p['seniority']}, ~{p['years_experience']} yrs, {p['location']} "
+                 f"({p['workplace_preference']})")
+        st.write("Skills: " + ", ".join(p["skills"]))
+        with st.expander("Full resume"):
+            st.text(pair["resume_text"])
+    with col_b:
+        st.markdown("### Job")
+        st.write(f"**{job['title']}** at {job['company']}")
+        st.write(f"Seniority: {job.get('seniority') or 'unknown'} | Workplace: {job.get('workplace_type') or 'unknown'} | "
+                 f"Locations: {', '.join(job.get('locations') or []) or 'unspecified'}")
+        st.write(job["description"])
+    with st.form(key=f"audit_{pair['query_id']}_{pair['job_uid']}"):
+        grade = st.radio("Your grade", [0, 1, 2, 3], horizontal=True, index=None)
+        if st.form_submit_button("Submit", type="primary"):
+            if grade is None:
+                st.warning("Pick a grade first.")
+            elif api.submit_audit_label(pair["query_id"], pair["job_uid"], int(grade)):
+                st.rerun()
+            else:
+                st.error("Saving failed.")
+
+
 def main():
     """Main application logic."""
     # Render header
@@ -142,86 +244,95 @@ def main():
         """)
         return
     
-    # Main content area
-    # Main content area - Upload section
-    st.markdown("## 📄 Upload Your Resume")
-    st.markdown("Upload your resume in PDF format to get AI-powered job recommendations and skill gap analysis.")
-    
-    uploaded_file = st.file_uploader(
-        "Choose a PDF file",
-        type=["pdf"],
-        help="Upload your resume in PDF format (max 10MB)"
-    )
-    
-    if uploaded_file is not None:
-        # Display file info
-        file_size = len(uploaded_file.getvalue()) / 1024  # KB
-        st.success(f"✅ File uploaded: **{uploaded_file.name}** ({file_size:.1f} KB)")
+    tab_resume, tab_analytics, tab_audit = st.tabs(["Resume Intelligence", "System Analytics", "Label audit"])
+
+    with tab_resume:
+        # Main content area - Upload section
+        st.markdown("## 📄 Upload Your Resume")
+        st.markdown("Upload your resume in PDF format to get AI-powered job recommendations and skill gap analysis.")
         
-        # Analyze button
-        if st.button("🚀 Analyze Resume & Find Matches", type="primary", use_container_width=True):
-            # Show loading state with status
-            with st.status("🤖 AI is analyzing your resume...", expanded=True) as status:
-                st.write("📄 Extracting text from PDF...")
-                st.write("🧠 Creating professional profile with Gemini AI...")
-                st.write("🔄 Rotating through API keys for optimal performance...")
-                st.write("🎯 Generating 768-dimensional semantic embedding...")
-                st.write("🔍 Searching for matching job opportunities...")
-                
-                if include_skill_gap:
-                    st.write("📊 Analyzing skill gaps with combined AI analysis...")
-                
-                # Make API call
-                result = api.match_resume(
-                    pdf_file=uploaded_file,
-                    limit=num_matches,
-                    min_similarity=min_similarity,
-                    include_skill_gap=include_skill_gap
-                )
-                
-                if result:
-                    status.update(label="✅ Analysis Complete!", state="complete", expanded=False)
-                else:
-                    status.update(label="❌ Analysis Failed", state="error", expanded=False)
-                    return
+        uploaded_file = st.file_uploader(
+            "Choose a PDF file",
+            type=["pdf"],
+            help="Upload your resume in PDF format (max 10MB)"
+        )
+        
+        if uploaded_file is not None:
+            # Display file info
+            file_size = len(uploaded_file.getvalue()) / 1024  # KB
+            st.success(f"✅ File uploaded: **{uploaded_file.name}** ({file_size:.1f} KB)")
             
-            # Display results
-            if result:
-                profile = result.get('profile', {})
-                matches = result.get('matches', [])
-                processing_time = result.get('processing_time_ms', 0)
+            # Analyze button
+            if st.button("🚀 Analyze Resume & Find Matches", type="primary", use_container_width=True):
+                # Show loading state with status
+                with st.status("🤖 AI is analyzing your resume...", expanded=True) as status:
+                    st.write("📄 Extracting text from PDF...")
+                    st.write("🧠 Creating professional profile with the local LLM...")
+                    st.write("🔄 Rotating through API keys for optimal performance...")
+                    st.write("🎯 Generating 768-dimensional semantic embedding...")
+                    st.write("🔍 Searching for matching job opportunities...")
+                    
+                    if include_skill_gap:
+                        st.write("📊 Analyzing skill gaps with combined AI analysis...")
+                    
+                    # Make API call
+                    result = api.match_resume(
+                        pdf_file=uploaded_file,
+                        limit=num_matches,
+                        min_similarity=min_similarity,
+                        include_skill_gap=include_skill_gap
+                    )
+                    
+                    if result:
+                        status.update(label="✅ Analysis Complete!", state="complete", expanded=False)
+                    else:
+                        status.update(label="❌ Analysis Failed", state="error", expanded=False)
+                        result = None
                 
-                # Show processing time
-                st.info(f"⚡ Processing completed in {processing_time / 1000:.2f} seconds")
-                
-                # Profile Summary
-                render_profile_summary(profile)
-                
-                # Job Matches
-                if matches:
-                    st.markdown(f"## 🎯 Top {len(matches)} Job Matches")
-                    st.markdown(f"Found **{len(matches)}** matching opportunities based on your profile")
+                # Display results
+                if result:
+                    profile = result.get('profile', {})
+                    matches = result.get('matches', [])
+                    processing_time = result.get('processing_time_ms', 0)
                     
-                    # Show average similarity
-                    avg_similarity = sum(m.get('similarity', 0) for m in matches) / len(matches)
+                    # Show processing time
+                    st.info(f"⚡ Processing completed in {processing_time / 1000:.2f} seconds")
                     
-                    col1, col2, col3 = st.columns(3)
+                    # Profile Summary
+                    render_profile_summary(profile)
+                    render_parsing_details(result)
                     
-                    with col1:
-                        st.metric("Total Matches", len(matches))
-                    
-                    with col2:
-                        st.metric("Average Match", f"{int(avg_similarity * 100)}%")
-                    
-                    with col3:
-                        best_match = max(matches, key=lambda x: x.get('similarity', 0))
-                        st.metric("Best Match", f"{int(best_match.get('similarity', 0) * 100)}%")
-                    
-                    # Render each job card
-                    for idx, job in enumerate(matches):
-                        render_job_card(job, idx)
-                else:
-                    st.warning("No matching jobs found. Try lowering the minimum similarity threshold.")
+                    # Job Matches
+                    if matches:
+                        st.markdown(f"## 🎯 Top {len(matches)} Job Matches")
+                        st.markdown(f"Found **{len(matches)}** matching opportunities based on your profile")
+                        
+                        # Show average similarity
+                        avg_similarity = sum(m.get('similarity', 0) for m in matches) / len(matches)
+                        
+                        col1, col2, col3 = st.columns(3)
+                        
+                        with col1:
+                            st.metric("Total Matches", len(matches))
+                        
+                        with col2:
+                            st.metric("Average Match", f"{int(avg_similarity * 100)}%")
+                        
+                        with col3:
+                            best_match = max(matches, key=lambda x: x.get('similarity', 0))
+                            st.metric("Best Match", f"{int(best_match.get('similarity', 0) * 100)}%")
+                        
+                        # Render each job card
+                        for idx, job in enumerate(matches):
+                            render_job_card(job, idx)
+                    else:
+                        st.warning("No matching jobs found. Try lowering the minimum similarity threshold.")
+
+    with tab_analytics:
+        render_system_analytics_tab()
+
+    with tab_audit:
+        render_label_audit_tab()
 
 
 if __name__ == "__main__":
