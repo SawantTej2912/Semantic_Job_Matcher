@@ -146,3 +146,9 @@ Docker container (CPU), measured over >= 10 synthetic resume queries (median and
 tried: rerank the dense top-20 (`rerank_ce20`, same quality rule, latency measured the same way). No further iteration. Eval-time reranking is measured on the host (MPS) and product latency in
 Docker (CPU) separately. Judging: `--judge-missing` with `gemini-3.1-flash-lite`, no Ollama judge, Groq retries capped at 2 (Groq-only queries are skipped when it is rate limited).
 Also reported: per-seniority mean deltas, `max_company_share@10`, `judged@10`.
+
+**Result (2026-12-18, v1 labels, 52 paired queries; 4 queries only Groq could judge were skipped after Groq rate limits, 162 pairs pending, 2 retries max):** REJECTED on quality; no fallback was run (the
+fallback is only for a quality win with a latency failure). Delta vs `diversity_cap` [95% CI]: nDCG@10 -0.079 [-0.128, -0.031] (0.585 vs 0.664), P@10 -0.104 [-0.150, -0.058], MRR@10 -0.123 [-0.202, -0.045],
+Recall@10 -0.032 [-0.049, -0.015], `max_company_share@10` +0.023 [+0.006, +0.044]; judged@10 system 0.979 on all 56 (1.000 on the 52 paired). Rerank step latency for 50 pairs (12 synthetic queries, warm-up
+discarded, `backend/scripts/bench_rerank.py`): host MPS median 3.05 s / p90 3.12 s; Docker CPU median 15.9 s / p90 18.1 s (budget 3.0 s: also failed). Product path unchanged: `RESUME_RERANK` defaults to `off`
+(the option exists in `pipeline.py`, opt-in only). Full table in `update.md` section 1.

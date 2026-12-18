@@ -88,7 +88,7 @@ def test_rerank_jobs_with_fake_provider(monkeypatch):
 
 
 def test_pipeline_config_rerank_env():
-    assert pipeline.config_from_env({}).rerank in ('off', 'ce')
+    assert pipeline.config_from_env({}).rerank == 'off'  # rejected in experiment 5: opt-in only
     cfg = pipeline.config_from_env({'RESUME_RERANK': 'ce', 'RESUME_RERANK_TOPK': '20'})
     assert (cfg.rerank, cfg.rerank_topk) == ('ce', 20) and cfg.describe()['rerank'] == 'ce'
     with pytest.raises(ValueError):

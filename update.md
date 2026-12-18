@@ -1,7 +1,7 @@
 # update.md — Working Status & Plan
 
 > Purpose: resume work exactly where we left off. Update this file at the end of every session/step.
-> Last updated: 2026-12-18 (Phase 2 experiments 1-4)
+> Last updated: 2026-12-18 (Phase 2 experiments 1-5)
 
 ## 1. Where we are right now
 - **Phase:** Phase 0 implemented on branch `phase-0-foundation` (pushed, not merged). Not yet reviewed by user.
@@ -74,6 +74,24 @@
   lexical top-100 latency (10 queries, eval_v1) 6.7 s -> 0.11 s mean. Possible reasons hybrid hurt (not tested): the OR query from skills + title words is noisy over long descriptions, and RRF gives the lexical list equal weight; the derived seniority is rough (any "manager" title -> Lead).
   **Product path:** `backend/app/routes/resume.py` and `/api/search/semantic` now go through `services/retrieval/pipeline.py`; env `RESUME_RETRIEVAL=dense|hybrid_rrf` (default dense), `RESUME_SENIORITY_ADJUST` (default false), `RESUME_DIVERSITY_CAP` (default 2); the trace stats record the config.
   Measured end to end on a synthetic resume (`/api/resume/match`, 3 runs each, Ollama extraction dominates): total 12.4-12.8 s before (30.5 s cold) vs 15.7-17.7 s after, but that range is LLM-noise; the search step itself was 110-117 ms before and 157-498 ms after (over 100 candidates + cap). Top-10 companies for the synthetic resume: 5 Databricks before; max 2 per company after. Test resumes were deleted.
+- **Phase 2, experiment 5 - cross-encoder rerank (2026-12-18, `phase-2-retrieval`): REJECTED, product unchanged.** `BAAI/bge-reranker-base` (CrossEncoder, fp32) rescored the dense top-50, best 30 kept, then cap 2
+  (system `rerank_ce`; `services/retrieval/rerank.py`). Pair = first 220 tokens of the contact-free resume text + (title | company | seniority + head of the posting text, 288 tokens total; 220+288+4 = 512). Rule registered
+  in `docs/guides/evaluation.md` before the run: nDCG@10 delta CI > 0, P@10 not significantly worse, and rerank of 50 pairs <= 3.0 s median in Docker CPU. Reference = `diversity_cap` (`--compare diversity_cap`),
+  paired bootstrap 1,000 resamples seed 13, gemini-3.1-flash-lite for 162 new pairs (Groq rate-limited, 2 retries, 4 Groq-only queries skipped), n = 52:
+
+  | metric | rerank_ce | diversity_cap | delta [95% CI] |
+  |---|---|---|---|
+  | nDCG@10 | 0.585 | 0.664 | -0.079 [-0.128, -0.031] |
+  | P@10 | 0.696 | 0.800 | -0.104 [-0.150, -0.058] |
+  | MRR@10 | 0.820 | 0.943 | -0.123 [-0.202, -0.045] |
+  | Recall@10 | 0.206 | 0.237 | -0.032 [-0.049, -0.015] |
+  | max_company_share@10 | 0.221 | 0.198 | +0.023 [+0.006, +0.044] |
+
+  judged@10 0.979 (all 56 queries; 1.00 on the 52 paired). Recall@30 (-0.151) is biased by judged@30 0.77 and not used. Per-seniority mean delta nDCG@10 (n Junior/Lead/Mid/Senior = 5/13/14/20): -0.238/-0.102/-0.038/-0.053; every slice is negative,
+  Junior (the weakest slice) worst. Latency of the rerank step alone for 50 pairs, 12 synthetic eval queries (first discarded), `backend/scripts/bench_rerank.py`: host MPS median 3.05 s, p90 3.12 s; Docker backend CPU median 15.9 s, p90 18.1 s
+  (budget 3.0 s, would also have failed; top-20 on MPS was 1.25 s median but the fallback applies only after a quality win, so it was not run for quality). Backend container memory sampled during the CPU run: ~0.81 GiB (0.42 GiB idle before).
+  Product default unchanged: `RESUME_RERANK=off`, `RESUME_RERANK_TOPK=50` exist in `pipeline.py` / the trace stats record them; the reranker only loads at startup if enabled. Possible reasons (not tested): the pair sees only the posting head and 220 resume tokens; the judge rewards
+  role-family match, where the dense model is already strong; the cross-encoder favours keyword overlap with the resume's first lines.
 - **Remaining:** user review of `phase-0-foundation` → merge. Known gaps: 12% postings have no lexicon skills
   (non-tech roles), 54% workplace_type unknown.
 - **Environment blocker:** repo is in iCloud-synced ~/Desktop on a ~91% full disk; evicted files hang git, imports
@@ -256,7 +274,7 @@ Order by expected value: (1) section-wise resume embedding (today only ~49% of t
   role) appear to carry most of the signal. Experiments 2-4 [DONE 2026-12-18: hybrid RRF and seniority adjust rejected, diversity cap (max 2/company in top 10) accepted and live in the product path; see section 1]; job-side chunking later (needs re-embedding ~27K chunks);
 (2) section chunking for jobs (job text is also cut at 512 tokens) + chunk→job aggregation (max vs weighted);
 (3) BM25 + RRF hybrid [DONE, rejected]; (4) per-company diversity cap [DONE, accepted] (one company held 4.4 of the top 10 on average);
-(5) seniority/location/workplace filters; (6) reranker; (7) multi-query. Keep only what measurably helps.
+(5) seniority/location/workplace filters; (6) reranker [DONE 2026-12-18, rejected: nDCG@10 -0.079 vs the capped baseline, 15.9 s on Docker CPU; see section 1]; (7) multi-query. Keep only what measurably helps.
 
 **Phase 3 — Grounded generation**
 Skill-gap analysis and match explanations as JSON with citations to job/resume spans, machine-verified; metrics:
@@ -303,6 +321,7 @@ for LLM-generated labels; scheduled re-ingestion and a new frozen snapshot (`eva
 ## 10. Progress log
 | Date | What was done | Next |
 |------|---------------|------|
+| 2026-12-18 | Phase 2.5 (`phase-2-retrieval`): cross-encoder rerank (`services/retrieval/rerank.py`, `bench_rerank.py`, `rerank_ce` system, opt-in `RESUME_RERANK=ce`, default off), 128 tests; REJECTED: nDCG@10 -0.079 [-0.128, -0.031] vs diversity_cap (n=52), rerank 50 pairs 3.05 s MPS / 15.9 s Docker CPU | review; remaining Phase 2 items (job chunking, filters, multi-query) |
 | 2026-12-18 | Phase 2.2-2.4 (`phase-2-retrieval`): migration 005 (stored fts + GIN), `services/retrieval/{pipeline,hybrid,diversity,fulltext}.py`, `services/resume/seniority.py`, company-diversity metrics, 118 tests; hybrid_rrf (-0.105 nDCG@10) and seniority_adjust (-0.027) rejected, diversity_cap accepted (non-inferior, max company share 0.44 -> 0.20); product path uses cap 2 by default (`RESUME_*` env) | review; Phase 2 job chunking / rerank |
 | 2026-12-18 | Phase 2.1 (`phase-2-retrieval`): harness upgrades (precision@10, judged@30, system registry, `--judge-missing`, `--compare baseline` with paired bootstrap), section-wise resume query (3 aggregators), 149 new labels; no variant beat the baseline on nDCG@10 (max -0.038, top2 -0.003, weighted -0.041), product path unchanged; 95 tests. Results in section 1 | q057-q060 + 2 Gemini-written personas still unjudged (Groq quota); review; Phase 2 experiment 2 (job chunking) |
 | 2026-12-18 | Phase 1.c/1.d (`services/evals`, migration 004, `docs/guides/evaluation.md`): 60 synthetic personas (48 Groq gpt-oss-20b, 6 Gemini, 6 Ollama), pooled dense+lexical candidates, 3,300 LLM labels over 57 queries (56 fully judged; stopped on Groq/Gemini quota at q057, 3 queries unfinished), judge != generator, Label audit tab + agreement script, metrics/bootstrap, baseline (see section 1). 86 tests | User: grade the audit sample in the Label audit tab (662 pairs sampled; any prefix is stratified) then run `eval_agreement.py`; re-run `build judge` when quota resets to finish q057-q060; review -> merge; Phase 2 |

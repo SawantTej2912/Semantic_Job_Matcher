@@ -49,6 +49,10 @@ def run_migrations():
     # Load the embedding model now so the first search doesn't pay the cold start.
     from services.embeddings.provider import get_provider
     get_provider()
+    from services.retrieval import pipeline
+    if pipeline.config_from_env().rerank == 'ce':  # opt-in (experiment 5 rejected it): load the cross-encoder only when enabled
+        from services.retrieval.rerank import get_reranker
+        get_reranker()
 
 
 @app.get("/")
