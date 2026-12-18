@@ -32,6 +32,12 @@
   - Pool bias: the baseline's dense top-30 is fully judged. Phase 2 runs must judge any unjudged top-10 results before
     comparing (judged@10 must be ~1.0 for both systems), otherwise new systems are penalised.
   - Human audit: 662 pairs sampled; ~150 graded is enough for a usable kappa estimate (any prefix is stratified).
+- **Human audit result (2026-12-18):** 152 pairs graded by the user (first 5 practice grades kept under
+  labeler `user_practice`, excluded). Quadratic weighted kappa 0.652 (gemini-3.1-flash-lite 0.65, n=132; gpt-oss-20b
+  0.68, n=19); exact agreement 0.533, within ±1 0.954; binary relevance (grade >= 2) agreement 0.737 (LLM 53% vs human
+  49% relevant). Main bias: the judge gives grade 3 about twice as often (37 vs 18), mostly where the user gave 2.
+  Decision: keep the v1 labels unchanged for Phase 2 (bias applies to both systems; compare with paired bootstrap and
+  also report binary-relevance metrics). A stricter grade-3 rubric goes into a future label set v2, never mixed into v1.
 - **Remaining:** user review of `phase-0-foundation` → merge. Known gaps: 12% postings have no lexicon skills
   (non-tech roles), 54% workplace_type unknown.
 - **Environment blocker:** repo is in iCloud-synced ~/Desktop on a ~91% full disk; evicted files hang git, imports
