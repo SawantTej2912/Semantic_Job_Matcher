@@ -234,6 +234,10 @@ keys that were pasted into the `keys` file (they entered a conversation transcri
 
 **Phase 2 — Retrieval experiments, one at a time** [RAG eval]
 Order by expected value: (1) section-wise resume embedding (today only ~49% of the user's resume reaches the model) [DONE 2026-12-18, no winner: see section 1, baseline kept];
+  validity check: 92% of the 60 eval queries exceed 512 tokens (median 692; mean share embedded 0.76), so truncation
+  was present in the test and section-wise querying still didn't help; the first ~512 tokens (title, summary, latest
+  role) appear to carry most of the signal. Next: cheap experiments first (hybrid BM25+RRF, seniority match, company
+  diversity cap); job-side chunking later (needs re-embedding ~27K chunks);
 (2) section chunking for jobs (job text is also cut at 512 tokens) + chunk→job aggregation (max vs weighted);
 (3) BM25 + RRF hybrid; (4) per-company diversity cap (one company holds 4.4 of the top 10 on average);
 (5) seniority/location/workplace filters; (6) reranker; (7) multi-query. Keep only what measurably helps.
