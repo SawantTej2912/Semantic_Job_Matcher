@@ -24,6 +24,14 @@
   judged@10 1.000 (by construction: the dense top-30 is pooled). Recall@10 is low mostly because ~25 postings per query are graded >= 2
   (denominator is judged relevant). Slices (n = 2-21 per cell, means only) in `backend/data/eval/v1/results/baseline.json`.
   Measured with `backend/scripts/run_eval.py --eval-set v1 --system baseline`.
+- **Review notes on the eval set (before Phase 2):**
+  - The judge looks lenient: 52% of pooled pairs are graded >= 2 (~25 relevant per query), so Recall@10 is capped at
+    ~0.4 and MRR@10 (0.946) has little headroom. Prefer nDCG@10 and Recall@30 for comparisons; the human audit decides
+    whether the rubric needs tightening (e.g. stricter seniority/skills for grade 3).
+  - Judges are mixed (gemini-3.1-flash-lite 87%, gpt-oss-20b 10%, gemini-3.5-flash-lite 3%); report agreement per judge.
+  - Pool bias: the baseline's dense top-30 is fully judged. Phase 2 runs must judge any unjudged top-10 results before
+    comparing (judged@10 must be ~1.0 for both systems), otherwise new systems are penalised.
+  - Human audit: 662 pairs sampled; ~150 graded is enough for a usable kappa estimate (any prefix is stratified).
 - **Remaining:** user review of `phase-0-foundation` → merge. Known gaps: 12% postings have no lexicon skills
   (non-tech roles), 54% workplace_type unknown.
 - **Environment blocker:** repo is in iCloud-synced ~/Desktop on a ~91% full disk; evicted files hang git, imports
