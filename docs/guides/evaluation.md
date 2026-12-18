@@ -133,3 +133,16 @@ of one company in the top 10 / 10) and `distinct_companies@10`.
 **Results (2026-12-18, v1 labels, 55-56 paired queries):** `hybrid_rrf` nDCG@10 -0.105 [-0.142, -0.069] (rejected); `seniority_adjust` -0.027 [-0.058, +0.004] (rejected);
 `diversity_cap` +0.000 [-0.015, +0.015] with `max_company_share@10` 0.436 -> 0.202 (accepted, non-inferiority). Only one was accepted, so no combination was run. Full tables in `update.md` section 1.
 The product path reads `RESUME_RETRIEVAL` (default `dense`), `RESUME_SENIORITY_ADJUST` (default `false`), `RESUME_DIVERSITY_CAP` (default `2`; `0` = off).
+
+### Experiment 5: cross-encoder rerank (`services/retrieval/rerank.py`, systems `rerank_ce`, `rerank_ce20`)
+`BAAI/bge-reranker-base` (sentence-transformers `CrossEncoder`, fp32). The dense top-K (K = 50) is rescored by the cross-encoder, the best 30 are returned, then the
+accepted per-company cap 2 is applied, so the comparison reference is **`diversity_cap`** ("current"): `--compare diversity_cap`. Pair construction (fixed in advance, not tuned): query = first 220
+tokens of `render_for_embedding(doc)` (contact-free; experiment 1 suggests the head carries the signal); document = `title | company | seniority` (<= 28 tokens) + the head of the posting
+text, 288 tokens in total (220 + 288 + 4 special tokens = 512), truncated with the reranker's own tokenizer.
+
+**Rule (written before the run).** Quality: accept if the 95% CI of the nDCG@10 delta vs `diversity_cap` excludes 0 on the positive side AND the precision@10 delta is not significantly worse
+(CI upper bound > 0) (paired bootstrap, 1,000 resamples, seed 13, queries fully judged at 10 for both). Latency: the rerank step for 50 pairs must take <= 3.0 s median on the backend
+Docker container (CPU), measured over >= 10 synthetic resume queries (median and p90). Quality win with a latency failure is reported as "quality win, latency fail", and exactly ONE fallback is
+tried: rerank the dense top-20 (`rerank_ce20`, same quality rule, latency measured the same way). No further iteration. Eval-time reranking is measured on the host (MPS) and product latency in
+Docker (CPU) separately. Judging: `--judge-missing` with `gemini-3.1-flash-lite`, no Ollama judge, Groq retries capped at 2 (Groq-only queries are skipped when it is rate limited).
+Also reported: per-seniority mean deltas, `max_company_share@10`, `judged@10`.

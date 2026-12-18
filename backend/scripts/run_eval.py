@@ -5,6 +5,7 @@ Run a retrieval system against a labelled eval set and write metrics with bootst
   POSTGRES_HOST=localhost python backend/scripts/run_eval.py --eval-set v1 --system baseline
   ... --system sections_max --judge-missing --compare baseline
   ... --system hybrid_rrf|seniority_adjust|diversity_cap --judge-missing --compare baseline
+  ... --system rerank_ce|rerank_ce20 --judge-missing --compare diversity_cap   (cross-encoder rerank of dense top-50 / top-20, then cap 2)
   ... --system combined --combo hybrid_rrf,seniority_adjust,diversity_cap --judge-missing --compare baseline
 
 System 'baseline' = current resume retrieval, deterministic (no LLM):
@@ -17,8 +18,10 @@ Labels are the LLM labels (label_source='llm'). Output: backend/data/eval/<set>/
 import argparse
 import json
 import os
+import statistics
 import subprocess
 import sys
+import time
 from collections import defaultdict
 from datetime import datetime, timezone
 
@@ -75,7 +78,10 @@ SYSTEMS = {'baseline': baseline_ranking,
            'sections_weighted': _sections_ranking('sections_weighted'),
            'hybrid_rrf': _pipeline_ranking(**COMBO_PARTS['hybrid_rrf']),
            'seniority_adjust': _pipeline_ranking(**COMBO_PARTS['seniority_adjust']),
-           'diversity_cap': _pipeline_ranking(**COMBO_PARTS['diversity_cap'])}  # 'combined' is built from --combo in main()
+           'diversity_cap': _pipeline_ranking(**COMBO_PARTS['diversity_cap']),
+           # experiment 5: cross-encoder rerank of the dense top-K, top 30, then the accepted cap 2 (compare with --compare diversity_cap)
+           'rerank_ce': _pipeline_ranking(diversity_cap=2, rerank='ce', rerank_topk=50),
+           'rerank_ce20': _pipeline_ranking(diversity_cap=2, rerank='ce', rerank_topk=20)}  # 'combined' is built from --combo in main()
 COMPARE_METRICS = ('ndcg@10', 'recall@30', 'precision@10', 'mrr@10', 'recall@10', 'judged@10', 'judged@30',
                    'max_company_share@10', 'distinct_companies@10')
 JUDGE_MODEL = 'gemini-3.1-flash-lite'  # most v1 labels (87%) came from this model; keeps new labels consistent
@@ -145,6 +151,10 @@ def decide(system: str, cmp_: dict, combo=None) -> dict:
     """Pre-registered rules (docs/guides/evaluation.md). Superiority: nDCG@10 delta CI lower bound > 0 and P@10 CI upper bound > 0.
     Non-inferiority (diversity cap alone, or adding the cap in a combination): nDCG@10 CI lower bound > -0.02 and max_company_share@10 delta < 0."""
     nd, p10, share = cmp_['ndcg@10'], cmp_['precision@10'], cmp_.get('max_company_share@10')
+    if system.startswith('rerank_ce'):
+        ok = nd['delta_ci95'][0] > 0 and p10['delta_ci95'][1] > 0  # quality part only; the latency budget is checked separately
+        return {'rule': 'superiority vs diversity_cap (quality part; latency <= 3.0 s median on Docker CPU checked separately)',
+                'quality_accepted': bool(ok), 'ndcg_ci_lower': nd['delta_ci95'][0], 'p10_ci_upper': p10['delta_ci95'][1]}
     if system == 'diversity_cap':
         ok = nd['delta_ci95'][0] > -0.02 and share is not None and share['delta'] < 0
         return {'rule': 'non-inferiority', 'accepted': bool(ok), 'ndcg_ci_lower': nd['delta_ci95'][0],
@@ -182,7 +192,7 @@ def compare_to_baseline(args, result, queries, labels, per_query, out_dir, compa
            'judged@10_system_mean': jat('judged@10'), 'judged@30_system_mean': jat('judged@30'),
            'bootstrap': {'resamples': args.resamples, 'seed': args.seed}, 'metrics': cmp_,
            'by_seniority_delta': deltas['seniority'], 'by_family_delta': deltas['family'],
-           'decision': decide(args.system, cmp_) if ref == 'baseline' else None,
+           'decision': decide(args.system, cmp_) if (ref == 'baseline' or args.system.startswith('rerank_ce')) else None,
            'created_at': datetime.now(timezone.utc).isoformat(), 'git_commit': _git('rev-parse', '--short', 'HEAD')}
     path = os.path.join(out_dir, f'{args.system}_vs_{ref}.json')
     with open(path, 'w', encoding='utf-8') as f:
@@ -196,7 +206,8 @@ def compare_to_baseline(args, result, queries, labels, per_query, out_dir, compa
         f = lambda x: '  -  ' if x is None else f"{x:+.3f}"
         print(f"  {g:<10} n={v['n_queries']:<3}" + ' '.join(f"{m}={f(v[m])}" for m in COMPARE_METRICS[:4]))
     if out['decision']:
-        print(f"decision ({out['decision']['rule']}): {'ACCEPT' if out['decision']['accepted'] else 'REJECT'}  {out['decision']}")
+        d = out['decision']
+        print(f"decision ({d['rule']}): {'ACCEPT' if d.get('accepted', d.get('quality_accepted')) else 'REJECT'}  {d}")
     print(f"wrote {path}")
 
 
@@ -237,7 +248,11 @@ def main():
             sys.exit("--system combined needs --combo with some of: " + ','.join(COMBO_PARTS))
         combo_cfg = {k: v for p in parts for k, v in COMBO_PARTS[p].items()}
         SYSTEMS['combined'] = _pipeline_ranking(**combo_cfg)
-    rankings = {q['query_id']: SYSTEMS[args.system](q['resume_text'], schema) for q in queries}
+    rankings, elapsed = {}, []
+    for q in queries:
+        t0 = time.perf_counter()
+        rankings[q['query_id']] = SYSTEMS[args.system](q['resume_text'], schema)
+        elapsed.append(time.perf_counter() - t0)
     judging = None
     if args.judge_missing:
         judging = judge_missing(args.eval_set, schema, queries, rankings, labels, args)
@@ -259,6 +274,8 @@ def main():
         'by_seniority': slice_means(per_query, queries, 'seniority'),
         'by_family': slice_means(per_query, queries, 'family'),
         'judge_missing': judging, 'retrieval_config': combo_cfg,
+        'retrieval_seconds_per_query': {'median': statistics.median(elapsed), 'mean': statistics.fmean(elapsed), 'max': max(elapsed),
+                                        'note': 'parse + embed + search (+ rerank), this host, device per env'},
         'rankings': rankings,
         'per_query': {m: v for m, v in per_query.items()},
         'config': {
