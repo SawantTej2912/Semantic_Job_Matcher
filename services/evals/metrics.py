@@ -68,14 +68,46 @@ METRICS: Dict[str, Callable] = {
 }
 
 
-def per_query_metrics(rankings: Dict[str, List[str]], labels: Dict[str, Dict[str, int]]) -> Dict[str, Dict[str, Optional[float]]]:
-    """{metric: {query_id: value or None}} over queries that have labels."""
+def max_company_share_at_k(ranking: List[str], companies: Dict[str, str], k: int = 10) -> Optional[float]:
+    """Largest number of results of one company in the top k, divided by k (diversity; lower is more diverse)."""
+    top = ranking[:k]
+    if not top:
+        return None
+    counts: Dict[str, int] = {}
+    for u in top:
+        c = companies.get(u, u)  # unknown company counts as its own company
+        counts[c] = counts.get(c, 0) + 1
+    return max(counts.values()) / k
+
+
+def distinct_companies_at_k(ranking: List[str], companies: Dict[str, str], k: int = 10) -> Optional[float]:
+    top = ranking[:k]
+    if not top:
+        return None
+    return float(len({companies.get(u, u) for u in top}))
+
+
+COMPANY_METRICS: Dict[str, Callable] = {
+    'max_company_share@10': lambda r, c: max_company_share_at_k(r, c, 10),
+    'distinct_companies@10': lambda r, c: distinct_companies_at_k(r, c, 10),
+}
+
+
+def per_query_metrics(rankings: Dict[str, List[str]], labels: Dict[str, Dict[str, int]],
+                      companies: Optional[Dict[str, str]] = None) -> Dict[str, Dict[str, Optional[float]]]:
+    """{metric: {query_id: value or None}} over queries that have labels. `companies` = {job_uid: company key}
+    adds the diversity metrics (they need no labels)."""
     out = {m: {} for m in METRICS}
+    if companies is not None:
+        out.update({m: {} for m in COMPANY_METRICS})
     for qid, ranking in rankings.items():
         if qid not in labels:
             continue
         for m, fn in METRICS.items():
             out[m][qid] = fn(ranking, labels[qid])
+        if companies is not None:
+            for m, fn in COMPANY_METRICS.items():
+                out[m][qid] = fn(ranking, companies)
     return out
 
 

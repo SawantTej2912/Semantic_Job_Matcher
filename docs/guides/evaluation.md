@@ -108,3 +108,24 @@ reported where it changes the verdict). If no variant wins, the baseline stays a
 **Result (2026-12-18, v1 labels, 52-54 paired queries):** no variant won. nDCG@10 delta vs baseline: `sections_max` -0.038 [-0.073, -0.010], `sections_top2`
 -0.003 [-0.027, +0.019], `sections_weighted` -0.041 [-0.069, -0.015]. The baseline stays; see `update.md` section 1 for the full table. Queries whose only allowed judge
 (Groq, for Gemini-written personas) was out of quota are excluded from the paired sets.
+
+### Experiments 2-4: hybrid, seniority adjustment, diversity cap (`services/retrieval/pipeline.py`)
+Each is ONE change against the baseline (single resume vector, exact dense search), measured separately with `--judge-missing --compare baseline`;
+parameters below are fixed in advance and are not tuned on the eval results. The same code serves the product path
+(`RESUME_RETRIEVAL`, `RESUME_SENIORITY_ADJUST`, `RESUME_DIVERSITY_CAP`). Additionally reported for every system: `max_company_share@10` (largest count
+of one company in the top 10 / 10) and `distinct_companies@10`.
+
+- **`hybrid_rrf`**: dense top-100 + lexical top-100 fused with Reciprocal Rank Fusion (k = 60), top 30 returned. Lexical leg: Postgres full-text on the stored `fts`
+  column (`ts_rank_cd`, OR query), the query built by the pooling builder `lexical_terms` from the parsed resume only (skills + job-title words found in the experience section;
+  the persona spec is never used). **Rule (written before the run):** wins if the 95% CI of the nDCG@10 delta excludes 0 on the positive side and the
+  precision@10 delta is not significantly worse (CI upper bound > 0).
+- **`seniority_adjust`**: candidate seniority from the parsed resume only (`services/resume/seniority.py`: experience years < 2 Junior, < 5 Mid, < 9 Senior, else Lead;
+  lead/principal/staff/head/director/manager in any parsed title -> Lead; an intern / new-grad most recent title -> Junior; unknown if nothing is parsed). Dense top-100
+  re-ranked by cosine + 0.02 (same level as the job) / 0 (adjacent) / -0.02 (two or more levels apart) / 0 (either unknown); top 30. **Rule:** same as `hybrid_rrf`;
+  per-seniority mean deltas are also reported (Junior, baseline nDCG@10 0.592, is the weakest slice). Diagnostic only: agreement of the derived level with the persona label.
+- **`diversity_cap`**: baseline ranking (dense top-100), at most 2 results per company within the top 10 (excess items move down, order otherwise preserved), positions 11-30 are the
+  remainder in original order. This is a UX constraint, so **the rule is non-inferiority:** accept if the lower bound of the nDCG@10 delta 95% CI > -0.02 AND `max_company_share@10` decreases (mean delta < 0). Both are reported.
+- **Combination:** if two or more experiments are accepted, one combined system (order hybrid -> seniority adjust -> diversity cap) is compared with the baseline and with the best single accepted
+  experiment. It is accepted only if it beats the best single one by the superiority rule, or (when the only addition is the diversity cap) it passes the non-inferiority rule against it.
+  In a hybrid system the seniority bonus is expressed in RRF units: +/-(1/61 - 1/64) = 0.00078, the score gap of ranks 1 and 4 (+/-0.02 cosine is about three ranks at the top of a dense list).
+- Paired sets, judging and bootstrap are as in experiment 1 (queries fully judged at 10 for both systems; 1,000 resamples, seed 13). Each run's decision is also written to `results/<system>_vs_baseline.json` (`decision`).

@@ -4,6 +4,8 @@ Run a retrieval system against a labelled eval set and write metrics with bootst
 
   POSTGRES_HOST=localhost python backend/scripts/run_eval.py --eval-set v1 --system baseline
   ... --system sections_max --judge-missing --compare baseline
+  ... --system hybrid_rrf|seniority_adjust|diversity_cap --judge-missing --compare baseline
+  ... --system combined --combo hybrid_rrf,seniority_adjust,diversity_cap --judge-missing --compare baseline
 
 System 'baseline' = current resume retrieval, deterministic (no LLM):
   parse_resume(text) -> render_for_embedding(doc) -> get_provider().embed_query -> search_similar_jobs(schema=eval_v1)
@@ -51,13 +53,40 @@ def _sections_ranking(mode: str):
     return run
 
 
+def _pipeline_ranking(**cfg):
+    """Experiments 2-4 (and their combination): services/retrieval/pipeline.py, the same code as the product path."""
+    def run(resume_text: str, schema: str) -> list:
+        from services.embeddings.provider import get_provider
+        from services.resume.parser import parse_resume, render_for_embedding
+        from services.retrieval import pipeline
+        doc = parse_resume(resume_text)
+        vec = get_provider().embed_query(render_for_embedding(doc))
+        return [j['id'] for j in pipeline.retrieve(vec, doc, pipeline.RetrievalConfig(**cfg), limit=TOP_K, schema=schema)]
+    return run
+
+
+COMBO_PARTS = {'hybrid_rrf': {'mode': 'hybrid_rrf'}, 'seniority_adjust': {'seniority_adjust': True},
+               'diversity_cap': {'diversity_cap': 2}}
+
 # name -> fn(resume_text, schema) -> ranked job_uids (top 30). Add new systems here.
 SYSTEMS = {'baseline': baseline_ranking,
            'sections_max': _sections_ranking('sections_max'),
            'sections_top2': _sections_ranking('sections_top2'),
-           'sections_weighted': _sections_ranking('sections_weighted')}
-COMPARE_METRICS = ('ndcg@10', 'recall@30', 'precision@10', 'mrr@10', 'recall@10', 'judged@10', 'judged@30')
+           'sections_weighted': _sections_ranking('sections_weighted'),
+           'hybrid_rrf': _pipeline_ranking(**COMBO_PARTS['hybrid_rrf']),
+           'seniority_adjust': _pipeline_ranking(**COMBO_PARTS['seniority_adjust']),
+           'diversity_cap': _pipeline_ranking(**COMBO_PARTS['diversity_cap'])}  # 'combined' is built from --combo in main()
+COMPARE_METRICS = ('ndcg@10', 'recall@30', 'precision@10', 'mrr@10', 'recall@10', 'judged@10', 'judged@30',
+                   'max_company_share@10', 'distinct_companies@10')
 JUDGE_MODEL = 'gemini-3.1-flash-lite'  # most v1 labels (87%) came from this model; keeps new labels consistent
+
+
+def company_map(schema: str, uids) -> dict:
+    """{job_uid: lower-cased company name} for the diversity metrics (same key the diversity cap uses)."""
+    from services.db.postgres import connection
+    with connection() as conn, conn.cursor() as cur:
+        cur.execute(f"SELECT job_uid, lower(btrim(company)) FROM {schema}.jobs WHERE job_uid = ANY(%s)", (list(uids),))
+        return dict(cur.fetchall())
 
 
 def _git(*args) -> str:
@@ -112,6 +141,18 @@ def judge_missing(eval_set, schema, queries, rankings, labels, args):
     return stats
 
 
+def decide(system: str, cmp_: dict, combo=None) -> dict:
+    """Pre-registered rules (docs/guides/evaluation.md). Superiority: nDCG@10 delta CI lower bound > 0 and P@10 CI upper bound > 0.
+    Non-inferiority (diversity cap alone, or adding the cap in a combination): nDCG@10 CI lower bound > -0.02 and max_company_share@10 delta < 0."""
+    nd, p10, share = cmp_['ndcg@10'], cmp_['precision@10'], cmp_.get('max_company_share@10')
+    if system == 'diversity_cap':
+        ok = nd['delta_ci95'][0] > -0.02 and share is not None and share['delta'] < 0
+        return {'rule': 'non-inferiority', 'accepted': bool(ok), 'ndcg_ci_lower': nd['delta_ci95'][0],
+                'max_company_share_delta': share['delta'] if share else None}
+    ok = nd['delta_ci95'][0] > 0 and p10['delta_ci95'][1] > 0
+    return {'rule': 'superiority', 'accepted': bool(ok), 'ndcg_ci_lower': nd['delta_ci95'][0], 'p10_ci_upper': p10['delta_ci95'][1]}
+
+
 def _group_ids(queries, key):
     groups = defaultdict(list)
     for q in queries:
@@ -119,14 +160,15 @@ def _group_ids(queries, key):
     return groups
 
 
-def compare_to_baseline(args, result, queries, labels, per_query, out_dir):
-    bpath = os.path.join(out_dir, 'baseline.json')
+def compare_to_baseline(args, result, queries, labels, per_query, out_dir, companies):
+    ref = args.compare
+    bpath = os.path.join(out_dir, f'{ref}.json')
     base = json.load(open(bpath))
     if base.get('rankings') is None:
-        sys.exit("baseline.json has no stored rankings; run --system baseline first")
+        sys.exit(f"{ref}.json has no stored rankings; run --system {ref} first")
     # Re-score the baseline's stored rankings under the CURRENT labels so both systems see the same label set.
     bq = {q: r for q, r in base['rankings'].items() if q in labels}
-    base_pq = metrics.per_query_metrics(bq, labels)
+    base_pq = metrics.per_query_metrics(bq, labels, companies)
     ids = [q['query_id'] for q in queries if q['query_id'] in bq
            and per_query['judged@10'][q['query_id']] == 1.0 and base_pq['judged@10'][q['query_id']] == 1.0]
     cmp_ = metrics.compare_systems(per_query, base_pq, ids, COMPARE_METRICS, args.resamples, args.seed)
@@ -134,17 +176,18 @@ def compare_to_baseline(args, result, queries, labels, per_query, out_dir):
     deltas = {key: metrics.mean_delta_by_group(per_query, base_pq, _group_ids(kept, key), COMPARE_METRICS[:4])
               for key in ('seniority', 'family')}
     jat = lambda k: sum(per_query[k].values()) / len(per_query[k])
-    out = {'system': args.system, 'baseline': 'baseline', 'eval_set': args.eval_set, 'n_queries_compared': len(ids),
+    out = {'system': args.system, 'baseline': ref, 'eval_set': args.eval_set, 'n_queries_compared': len(ids),
            'n_queries_scored': len(queries),
            'excluded_not_fully_judged_at_10': [q['query_id'] for q in queries if q['query_id'] not in set(ids)],
            'judged@10_system_mean': jat('judged@10'), 'judged@30_system_mean': jat('judged@30'),
            'bootstrap': {'resamples': args.resamples, 'seed': args.seed}, 'metrics': cmp_,
            'by_seniority_delta': deltas['seniority'], 'by_family_delta': deltas['family'],
+           'decision': decide(args.system, cmp_) if ref == 'baseline' else None,
            'created_at': datetime.now(timezone.utc).isoformat(), 'git_commit': _git('rev-parse', '--short', 'HEAD')}
-    path = os.path.join(out_dir, f'{args.system}_vs_baseline.json')
+    path = os.path.join(out_dir, f'{args.system}_vs_{ref}.json')
     with open(path, 'w', encoding='utf-8') as f:
         json.dump(out, f, indent=2)
-    print(f"\n{args.system} vs baseline on {len(ids)} queries (paired bootstrap, {args.resamples} resamples, seed {args.seed}):")
+    print(f"\n{args.system} vs {ref} on {len(ids)} queries (paired bootstrap, {args.resamples} resamples, seed {args.seed}):")
     print(f"{'metric':<14}{'system':>8}{'baseline':>10}{'delta':>9}   95% CI of delta")
     for m, c in cmp_.items():
         print(f"{m:<14}{c['system_mean']:>8.3f}{c['baseline_mean']:>10.3f}{c['delta']:>+9.3f}   [{c['delta_ci95'][0]:+.3f}, {c['delta_ci95'][1]:+.3f}]")
@@ -152,13 +195,16 @@ def compare_to_baseline(args, result, queries, labels, per_query, out_dir):
     for g, v in deltas['seniority'].items():
         f = lambda x: '  -  ' if x is None else f"{x:+.3f}"
         print(f"  {g:<10} n={v['n_queries']:<3}" + ' '.join(f"{m}={f(v[m])}" for m in COMPARE_METRICS[:4]))
+    if out['decision']:
+        print(f"decision ({out['decision']['rule']}): {'ACCEPT' if out['decision']['accepted'] else 'REJECT'}  {out['decision']}")
     print(f"wrote {path}")
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--eval-set', default='v1')
-    ap.add_argument('--system', default='baseline', choices=sorted(SYSTEMS))
+    ap.add_argument('--system', default='baseline', choices=sorted(SYSTEMS) + ['combined'])
+    ap.add_argument('--combo', help='with --system combined: comma list of hybrid_rrf,seniority_adjust,diversity_cap')
     ap.add_argument('--resamples', type=int, default=1000)
     ap.add_argument('--seed', type=int, default=13)
     ap.add_argument('--judge-missing', action='store_true', help="judge this system's unlabelled top-10 before scoring")
@@ -166,7 +212,7 @@ def main():
     ap.add_argument('--sleep', type=float, default=3.0)
     ap.add_argument('--retries', type=int, default=8)
     ap.add_argument('--backoff', type=float, default=20.0)
-    ap.add_argument('--compare', choices=['baseline'], help='compare against the baseline on queries fully judged for both')
+    ap.add_argument('--compare', default=None, help='compare against another system\'s stored result (baseline, or e.g. hybrid_rrf) on queries fully judged for both')
     args = ap.parse_args()
 
     from services.db.postgres import connection
@@ -184,13 +230,21 @@ def main():
     if not queries:
         sys.exit("no judged queries; run services.evals.build judge first")
 
+    combo_cfg = None
+    if args.system == 'combined':
+        parts = [p for p in (args.combo or '').split(',') if p]
+        if not parts or any(p not in COMBO_PARTS for p in parts):
+            sys.exit("--system combined needs --combo with some of: " + ','.join(COMBO_PARTS))
+        combo_cfg = {k: v for p in parts for k, v in COMBO_PARTS[p].items()}
+        SYSTEMS['combined'] = _pipeline_ranking(**combo_cfg)
     rankings = {q['query_id']: SYSTEMS[args.system](q['resume_text'], schema) for q in queries}
     judging = None
     if args.judge_missing:
         judging = judge_missing(args.eval_set, schema, queries, rankings, labels, args)
         labels = store.load_labels(args.eval_set, 'llm')
         labels = {q['query_id']: labels[q['query_id']] for q in queries}
-    per_query = metrics.per_query_metrics(rankings, labels)
+    companies = company_map(schema, {u for r in rankings.values() for u in r})
+    per_query = metrics.per_query_metrics(rankings, labels, companies)
     summary = metrics.summarize(per_query, args.resamples, args.seed)
 
     with connection() as conn, conn.cursor() as cur:
@@ -204,7 +258,7 @@ def main():
         'metrics': summary,
         'by_seniority': slice_means(per_query, queries, 'seniority'),
         'by_family': slice_means(per_query, queries, 'family'),
-        'judge_missing': judging,
+        'judge_missing': judging, 'retrieval_config': combo_cfg,
         'rankings': rankings,
         'per_query': {m: v for m, v in per_query.items()},
         'config': {
@@ -232,7 +286,7 @@ def main():
             print(f"  {g:<18} n={v['n_queries']:<3} nDCG@10={f(v['ndcg@10'])} R@10={f(v['recall@10'])} MRR@10={f(v['mrr@10'])}")
     print(f"\nwrote {path}")
     if args.compare:
-        compare_to_baseline(args, result, queries, labels, per_query, out_dir)
+        compare_to_baseline(args, result, queries, labels, per_query, out_dir, companies)
 
 
 if __name__ == '__main__':

@@ -51,6 +51,7 @@ def create_snapshot(version: str, cap_per_company: int, seed: int) -> dict:
             SELECT e.* FROM job_embeddings e JOIN {schema}.jobs j USING (job_uid)
         """)
         cur.execute(f"ALTER TABLE {schema}.job_embeddings ADD PRIMARY KEY (job_uid, model_id)")
+        cur.execute(f"CREATE INDEX idx_jobs_fts ON {schema}.jobs USING GIN (fts)")  # fts is copied from jobs (migration 005)
         cur.execute(f"""
             CREATE VIEW {schema}.searchable_jobs AS
             SELECT * FROM {schema}.jobs WHERE dup_group_id IS NULL OR dup_group_id = job_uid
