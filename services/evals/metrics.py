@@ -121,9 +121,10 @@ def compare_systems(system_pq: Dict[str, Dict[str, Optional[float]]], baseline_p
         a = {q: baseline_pq[m][q] for q in ids}
         b = {q: system_pq[m][q] for q in ids}
         pb = paired_bootstrap(a, b, n_resamples, seed)
+        bonf = paired_bootstrap(a, b, n_resamples, seed, alpha=0.05 / 3)  # three variants compared in Phase 2 exp. 1
         out[m] = {'n': pb['n'], 'system_mean': float(np.mean(list(b.values()))) if ids else float('nan'),
                   'baseline_mean': float(np.mean(list(a.values()))) if ids else float('nan'),
-                  'delta': pb['mean_diff'], 'delta_ci95': pb['ci'], 'p_le_zero': pb['p_le_zero']}
+                  'delta': pb['mean_diff'], 'delta_ci95': pb['ci'], 'delta_ci_bonferroni3': bonf['ci'], 'p_le_zero': pb['p_le_zero']}
     return out
 
 

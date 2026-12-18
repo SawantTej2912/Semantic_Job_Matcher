@@ -104,3 +104,7 @@ other 0.4, education 0.3; chunks of a section share its weight).
 (b) the Recall@30 and precision@10 deltas are not significantly worse (CI upper bound > 0). With three variants, the winner is the one with the largest nDCG@10
 gain; since three comparisons are made, a marginal CI is treated with caution (no multiple-comparison correction is applied; a Bonferroni 98.3% interval is also
 reported where it changes the verdict). If no variant wins, the baseline stays and the product path is not touched.
+
+**Result (2026-12-18, v1 labels, 52-54 paired queries):** no variant won. nDCG@10 delta vs baseline: `sections_max` -0.038 [-0.073, -0.010], `sections_top2`
+-0.003 [-0.027, +0.019], `sections_weighted` -0.041 [-0.069, -0.015]. The baseline stays; see `update.md` section 1 for the full table. Queries whose only allowed judge
+(Groq, for Gemini-written personas) was out of quota are excluded from the paired sets.

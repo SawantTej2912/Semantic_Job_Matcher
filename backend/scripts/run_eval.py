@@ -90,10 +90,23 @@ def judge_missing(eval_set, schema, queries, rankings, labels, args):
         return {'pairs_pending': 0, 'labels': 0, 'stopped': None}
     os.environ['GEMINI_MODEL'] = args.judge_model
     judged = store.judged_pairs(eval_set)
-    stats = judge.run_judging(
-        [q for q in queries if q['query_id'] in pending], pending, fetch_jobs=lambda uids: pooling.fetch_jobs(uids, schema),
-        judged=judged, add_labels=lambda qid, ls: store.add_labels(eval_set, qid, ls), sleep=args.sleep,
-        retries=args.retries, backoff=args.backoff, log=lambda m: print(m, flush=True))
+    stats = {'batches': 0, 'labels': 0, 'stopped': None, 'queries_unjudgeable': []}
+    for q in queries:
+        qid = q['query_id']
+        if qid not in pending:
+            continue
+        chain = judge.judge_chain((q.get('generator') or {}).get('provider'))
+        st = judge.run_judging(
+            [q], pending, fetch_jobs=lambda uids: pooling.fetch_jobs(uids, schema), judged=judged,
+            add_labels=lambda qid_, ls: store.add_labels(eval_set, qid_, ls), sleep=args.sleep,
+            retries=args.retries, backoff=args.backoff, log=lambda m: print(m, flush=True))
+        stats['batches'] += st['batches']
+        stats['labels'] += st['labels']
+        if st['stopped']:
+            if 'gemini' in chain:  # the main judge is out of quota: stop; the rest stays unjudged
+                stats['stopped'] = st['stopped']
+                break
+            stats['queries_unjudgeable'].append(qid)  # only an exhausted fallback is allowed for this query: skip it
     stats['pairs_pending'] = n
     print(json.dumps(stats), flush=True)
     return stats

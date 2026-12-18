@@ -1,7 +1,7 @@
 # update.md — Working Status & Plan
 
 > Purpose: resume work exactly where we left off. Update this file at the end of every session/step.
-> Last updated: 2026-12-18
+> Last updated: 2026-12-18 (Phase 2 experiment 1)
 
 ## 1. Where we are right now
 - **Phase:** Phase 0 implemented on branch `phase-0-foundation` (pushed, not merged). Not yet reviewed by user.
@@ -38,6 +38,25 @@
   49% relevant). Main bias: the judge gives grade 3 about twice as often (37 vs 18), mostly where the user gave 2.
   Decision: keep the v1 labels unchanged for Phase 2 (bias applies to both systems; compare with paired bootstrap and
   also report binary-relevance metrics). A stricter grade-3 rubric goes into a future label set v2, never mixed into v1.
+- **Phase 2, experiment 1 — section-wise resume embedding (2026-12-18, branch `phase-2-retrieval`): NO WINNER, baseline stays.**
+  Systems `sections_max|top2|weighted` (`services/retrieval/resume_query.py`; candidates = union of top-200 per section vector, exact search).
+  Paired bootstrap (1,000 resamples, seed 13) vs the baseline re-scored under the same, current labels, over queries whose top-10 is fully judged for both.
+  149 new pairs were judged (`--judge-missing`, gemini-3.1-flash-lite); q057-q060 and 2-4 other Gemini-written personas could not be judged (the only allowed judge, Groq,
+  was out of quota), so they are excluded from the paired sets (n shown). Delta = system - baseline, [95% CI]:
+
+  | system (n) | nDCG@10 (sys / base) | delta nDCG@10 | delta Recall@30 | delta P@10 | delta MRR@10 | judged@10 | judged@30 |
+  |---|---|---|---|---|---|---|---|
+  | sections_max (52) | 0.628 / 0.666 | -0.038 [-0.073, -0.010] | -0.163 [-0.192, -0.135] | -0.042 [-0.081, -0.006] | -0.032 [-0.080, +0.011] | 1.00 | 0.78 |
+  | sections_top2 (54) | 0.662 / 0.664 | -0.003 [-0.027, +0.019] | -0.102 [-0.120, -0.083] | +0.002 [-0.033, +0.035] | -0.019 [-0.065, +0.019] | 1.00 | 0.83 |
+  | sections_weighted (54) | 0.623 / 0.664 | -0.041 [-0.069, -0.015] | -0.168 [-0.193, -0.145] | -0.033 [-0.065, -0.004] | -0.022 [-0.087, +0.044] | 1.00 | 0.73 |
+
+  Baseline on the full 56 (v1 labels): nDCG@10 0.665, Recall@30 0.720, precision@10 0.782 [0.741, 0.823]; numbers unchanged by the harness upgrade.
+  Per-seniority mean delta nDCG@10 (means only, n 5/13-14/14/20-21 for Junior/Lead/Mid/Senior): max -0.058/-0.039/-0.057/-0.020; top2 -0.103/-0.001/+0.002/+0.017;
+  weighted -0.053/-0.016/-0.077/-0.031. Verdict by the pre-registered rule: max and weighted are significantly worse on nDCG@10; top2 is flat on nDCG@10/P@10.
+  Caveat on Recall@30: only the top-10 of each variant was judged, so its unlabelled ranks 11-30 count as non-relevant (judged@30 0.73-0.83 vs 1.0); the
+  Recall@30 deltas are biased against the variants, but nDCG@10, P@10 and MRR@10 are unaffected by that, and no variant improves them. Product path unchanged
+  (`RESUME_QUERY_MODE` was not added). Multiple-comparison note: three variants; Bonferroni (98.3%) intervals for nDCG@10 are in the result JSONs and do not change the verdict.
+  Possible reasons (not tested): synthetic resumes are short, so the one-vector baseline already sees most of the text; per-section vectors drop cross-section context.
 - **Remaining:** user review of `phase-0-foundation` → merge. Known gaps: 12% postings have no lexicon skills
   (non-tech roles), 54% workplace_type unknown.
 - **Environment blocker:** repo is in iCloud-synced ~/Desktop on a ~91% full disk; evicted files hang git, imports
@@ -214,7 +233,7 @@ keys that were pasted into the `keys` file (they entered a conversation transcri
 - 1.d (DONE 2026-12-18) **Baseline:** Recall@10, nDCG@10, MRR with bootstrap CIs for the current single-vector setup.
 
 **Phase 2 — Retrieval experiments, one at a time** [RAG eval]
-Order by expected value: (1) section-wise resume embedding (today only ~49% of the user's resume reaches the model);
+Order by expected value: (1) section-wise resume embedding (today only ~49% of the user's resume reaches the model) [DONE 2026-12-18, no winner: see section 1, baseline kept];
 (2) section chunking for jobs (job text is also cut at 512 tokens) + chunk→job aggregation (max vs weighted);
 (3) BM25 + RRF hybrid; (4) per-company diversity cap (one company holds 4.4 of the top 10 on average);
 (5) seniority/location/workplace filters; (6) reranker; (7) multi-query. Keep only what measurably helps.
@@ -264,6 +283,7 @@ for LLM-generated labels; scheduled re-ingestion and a new frozen snapshot (`eva
 ## 10. Progress log
 | Date | What was done | Next |
 |------|---------------|------|
+| 2026-12-18 | Phase 2.1 (`phase-2-retrieval`): harness upgrades (precision@10, judged@30, system registry, `--judge-missing`, `--compare baseline` with paired bootstrap), section-wise resume query (3 aggregators), 149 new labels; no variant beat the baseline on nDCG@10 (max -0.038, top2 -0.003, weighted -0.041), product path unchanged; 95 tests. Results in section 1 | q057-q060 + 2 Gemini-written personas still unjudged (Groq quota); review; Phase 2 experiment 2 (job chunking) |
 | 2026-12-18 | Phase 1.c/1.d (`services/evals`, migration 004, `docs/guides/evaluation.md`): 60 synthetic personas (48 Groq gpt-oss-20b, 6 Gemini, 6 Ollama), pooled dense+lexical candidates, 3,300 LLM labels over 57 queries (56 fully judged; stopped on Groq/Gemini quota at q057, 3 queries unfinished), judge != generator, Label audit tab + agreement script, metrics/bootstrap, baseline (see section 1). 86 tests | User: grade the audit sample in the Label audit tab (662 pairs sampled; any prefix is stratified) then run `eval_agreement.py`; re-run `build judge` when quota resets to finish q057-q060; review -> merge; Phase 2 |
 | 2026-12-18 | Phase 1.b: parser v2 (`services/resume/{redact,grounding,extract}.py`, `services/llm/untrusted.py`): redaction before every LLM call, delimited untrusted text, Ollama structured extraction (experience/projects/strengths/summary), deterministic grounding of skills/titles/orgs/bullets (and of skill-gap output), counts in trace + UI; rules fallback when the LLM fails; 75 tests. Details in `docs/guides/resume-pipeline.md` | 1.c eval set |
 | 2026-12-18 | Phase 1.a: `services/llm` (Groq/Gemini/Ollama via one OpenAI-compatible client, task routing, PII guard, fallback, pydantic validation, Postgres cache + call log, migration 003); `gemini_provider` and `google-genai` removed; 60 tests. Resume tasks run on local Ollama only | 1.b parser v2 |
