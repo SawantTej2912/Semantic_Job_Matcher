@@ -268,6 +268,12 @@ keys that were pasted into the `keys` file (they entered a conversation transcri
 - 1.d (DONE 2026-12-18) **Baseline:** Recall@10, nDCG@10, MRR with bootstrap CIs for the current single-vector setup.
 
 **Phase 2 — Retrieval experiments, one at a time** [RAG eval]
+**Phase 2 closed 2026-12-18.** Five experiments: section-wise query, hybrid RRF, seniority adjust and cross-encoder rerank
+(bge-reranker-base: nDCG@10 -0.079 [-0.128, -0.031], and 15.9 s median on Docker CPU) all lost to or tied with the
+dense bge-base baseline; only the diversity cap was accepted (non-inferior, top-10 company share 0.44 -> 0.20).
+Takeaway: off-the-shelf rerankers/lexical signals hurt on resume->job matching here; further gains likely need a
+domain-adapted model (e.g. fine-tuning on our labels), which is out of scope for now. Backlog, not scheduled: job-side
+chunking (re-embed ~27K chunks), multi-query (LLM call per query), fine-tuning on v2 labels.
 Order by expected value: (1) section-wise resume embedding (today only ~49% of the user's resume reaches the model) [DONE 2026-12-18, no winner: see section 1, baseline kept];
   validity check: 92% of the 60 eval queries exceed 512 tokens (median 692; mean share embedded 0.76), so truncation
   was present in the test and section-wise querying still didn't help; the first ~512 tokens (title, summary, latest
