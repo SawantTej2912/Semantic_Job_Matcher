@@ -139,10 +139,10 @@ class BackendAPI:
         except Exception:
             return None
 
-    def submit_audit_label(self, query_id: str, job_uid: str, grade: int, eval_set: str = "v1") -> bool:
+    def submit_audit_label(self, query_id: str, job_uid: str, grade: int, eval_set: str = "v1", queue: str = "sample") -> bool:
         try:
             r = requests.post(f"{self.base_url}/api/evaluation/audit/label", timeout=30,
-                              json={"eval_set": eval_set, "query_id": query_id, "job_uid": job_uid, "grade": grade})
+                              json={"eval_set": eval_set, "query_id": query_id, "job_uid": job_uid, "grade": grade, "queue": queue})
             return r.status_code == 200
         except Exception:
             return False

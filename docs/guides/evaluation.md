@@ -390,3 +390,19 @@ md5 order within a grade, strata interleaved by relative rank like the original 
 
 **Pre-registered rule (written before any holdout grade exists).** On the 50 holdout pairs, adopt rubric v2 for label set v2 if QWK(v2 vs user) − QWK(v1 vs user) ≥ 0.05
 and within-±1 agreement does not drop by more than 0.02; otherwise keep v1.
+
+**Implementation.** `GET /api/evaluation/audit/next?queue=holdout` serves the frozen pairs in frozen order and skips pairs that already have a `user_holdout` label;
+`POST /api/evaluation/audit/label` with `"queue": "holdout"` stores the grade with labeler `user_holdout` (and rejects pairs outside the frozen list), so it never mixes
+with the audit / review labels (`user`) or the practice grades. The LLM grade is never sent to the browser. In the UI the "Label audit" tab has a selector
+"Blind audit (original) / Holdout check (50)"; the holdout shows the SAME instructions as the original blind audit, not the rubric v2 text (v2's wording would bias the test toward v2).
+
+**Steps for the user.**
+1. Start the stack as usual (backend + frontend) and open the Streamlit app, tab **Label audit**.
+2. Choose **Holdout check (50)**. Grade each pair 0-3 using your own judgement of fit, as in the first audit; do not look at the rubric v2 text or any LLM grade. The progress bar shows n/50;
+   you can stop and continue later (pairs you graded are skipped).
+3. When it shows 50 / 50, tell Claude (or run it yourself):
+   `POSTGRES_HOST=localhost ~/.venvs/semantic-job-matcher/bin/python backend/scripts/eval_holdout.py`
+   It refuses with fewer than 50 `user_holdout` labels (before any LLM call). Otherwise it judges the 50 pairs once with rubric v2 (gemini-3.1-flash-lite, eval mode, batches by persona;
+   v1 = the stored v1 labels), prints QWK / exact / within-1 / number of 3s (and your number of 3s) for v1 and v2, applies the rule above and writes
+   `backend/data/eval/v1/results/rubric_v2_holdout.json`. Nothing is written to `eval_labels`.
+4. Caveat to keep in mind: n = 50 is small (QWK moves a lot on 50 pairs), and a single judge run.

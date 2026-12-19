@@ -4,6 +4,7 @@ import hashlib
 import importlib.util
 import logging
 import os
+import sys
 import uuid
 from datetime import datetime, timedelta, timezone
 
@@ -323,3 +324,95 @@ def test_deleting_resume_cascades_to_feedback(db, client, world):
     assert client.delete(f"/api/resume/{rid}").status_code == 200
     assert _rows(db, rid) == []
     assert client.delete(f"/api/resume/{rid}").status_code == 404
+
+
+# ---- blind holdout for rubric v2 (label-holdout) -------------------------------------------------------
+
+def _big_labels():
+    grades = [0] * 10 + [1] * 30 + [2] * 30 + [3] * 30
+    out = {}
+    for i, g in enumerate(grades):
+        out.setdefault(f'q{i % 10}', {})[f'j{i}'] = g
+    return out
+
+
+def test_holdout_sample_is_deterministic_stratified_and_respects_exclusions():
+    llm = _big_labels()
+    human = {('q0', 'j0'), ('q1', 'j11')}
+    a = audit.holdout_sample(llm, human, {'q5'}, n=20, seed=14)
+    assert a == audit.holdout_sample(llm, human, {'q5'}, n=20, seed=14)
+    assert a != audit.holdout_sample(llm, human, {'q5'}, n=20, seed=15)
+    assert len(a) == len(set(a)) == 20
+    assert not set(a) & human and all(q != 'q5' for q, _ in a)
+    from collections import Counter
+    assert Counter(llm[q][u] for q, u in a) == {0: 2, 1: 6, 2: 6, 3: 6}  # proportions 10:30:30:30 of 100
+    assert audit._allocate({0: 1, 1: 1, 2: 1}, 2) == {0: 1, 1: 1, 2: 0}
+    with pytest.raises(ValueError):
+        audit.holdout_sample(llm, set(), {f'q{i}' for i in range(10)}, n=20)
+
+
+def test_frozen_holdout_file_is_clean():
+    pairs = audit.holdout_list('v1')
+    assert len(pairs) == 50 == len(set(pairs))
+    raw = open(audit.frozen_holdout_path('v1'), encoding='utf-8').read()
+    assert all(len(p) == 2 for p in __import__('json').loads(raw)['pairs'])  # ids only, no grades
+    assert not set(pairs) & {(q, u) for q, u, _ in __import__('json').load(open(audit.frozen_audit_path('v1')))['pairs']}
+
+
+def test_next_holdout_item_order_skip_and_no_llm_grade(monkeypatch):
+    frozen = [('q1', 'a'), ('q2', 'b'), ('q1', 'c')]
+    monkeypatch.setattr(audit, 'holdout_list', lambda es: frozen)
+    seen = []
+
+    def load(es, source='llm', labeler=None):
+        seen.append((source, labeler))
+        return {'q1': {'a': 2}} if labeler == audit.HOLDOUT_LABELER else {'q2': {'b': 1}}
+    monkeypatch.setattr(eval_store, 'load_labels', load)
+    item = audit.next_holdout_item('v1')
+    assert item == {'done': 1, 'total': 3, 'pair': ('q2', 'b')}  # frozen order; 'user' labels do not count
+    assert seen == [('human', 'user_holdout')]
+
+
+def test_holdout_pairs_are_hidden_from_other_queues(monkeypatch):
+    monkeypatch.setattr(audit, 'holdout_list', lambda es: [('q1', 'a')])
+    monkeypatch.setattr(eval_store, 'load_labels', lambda es, source='llm', labeler=None: _labels() if source == 'llm' else {})
+    monkeypatch.setattr(audit, 'product_top10', lambda es, system=audit.QUEUE_SYSTEM: {})
+    assert audit.next_priority_item('v1')['total'] == 9
+    assert ('q1', 'a') not in [audit.next_item('v1')['pair']]
+
+
+def test_holdout_label_api_uses_separate_labeler(client, monkeypatch):
+    saved = []
+    monkeypatch.setattr(eval_store, 'add_labels', lambda es, q, labels, source='llm', labeler='': saved.append((q, labeler)))
+    q, u = audit.holdout_list('v1')[0]
+    body = {'query_id': q, 'job_uid': u, 'grade': 2}
+    assert client.post('/api/evaluation/audit/label', json={**body, 'queue': 'holdout'}).status_code == 200
+    assert client.post('/api/evaluation/audit/label', json=body).status_code == 200
+    assert saved == [(q, 'user_holdout'), (q, 'user')]
+    assert client.post('/api/evaluation/audit/label', json={**body, 'job_uid': 'nope', 'queue': 'holdout'}).status_code == 400
+    assert client.get('/api/evaluation/audit/next?queue=bogus').status_code == 400
+
+
+def test_eval_holdout_refuses_with_fewer_than_50_labels(monkeypatch):
+    mod = _load_script('eval_holdout')
+    frozen = audit.holdout_list('v1')
+    def load(es, source='llm', labeler=None):
+        out = {}
+        for q, u in frozen[:49]:
+            out.setdefault(q, {})[u] = 1
+        return out
+    monkeypatch.setattr(eval_store, 'load_labels', load)
+    with pytest.raises(SystemExit) as e:
+        mod.require_complete('v1')
+    assert 'REFUSED' in str(e.value) and '49 of 50' in str(e.value)
+    monkeypatch.setattr(sys, 'argv', ['eval_holdout.py'])
+    with pytest.raises(SystemExit):
+        mod.main()
+
+
+def test_eval_holdout_rule_thresholds():
+    mod = _load_script('eval_holdout')
+    mk = lambda q, w: {'delta_v2_minus_v1': {'qwk': q, 'within_1': w}}
+    assert mod.rule(mk(0.05, -0.02))['adopt_v2'] is True
+    assert mod.rule(mk(0.049, 0.0))['adopt_v2'] is False
+    assert mod.rule(mk(0.2, -0.04))['adopt_v2'] is False

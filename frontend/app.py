@@ -269,13 +269,14 @@ def render_label_audit_tab(queue: str = "sample"):
     review queue (LLM grade 3 first, then the product top-10, then grade 2). The LLM grade is never sent to the browser.
     Personas are synthetic; real-resume feedback is never shown here."""
     review = queue == "priority"
+    holdout = queue == "holdout"
     st.markdown("## Label review" if review else "## Label audit")
     if review:
         st.caption("Review queue for LLM-written labels (synthetic personas): pairs the LLM graded 3 first, then the current "
                    "product top-10, then grade 2. Your grade is stored as a human label and only affects metrics when you run "
                    "`run_eval.py --labels human_over_llm`. The LLM's grade is hidden.")
         st.markdown(RUBRIC_V2_TEXT)
-    else:
+    else:  # blind audit and holdout check share the same instructions on purpose (no rubric v2 wording in the holdout)
         st.caption("Grade how well the job fits the candidate. 3 = strong fit (role family, seniority and core skills match; "
                    "would plausibly apply), 2 = reasonable fit (same role family, minor gaps), 1 = weak (adjacent role or "
                    "large gaps), 0 = not relevant. The LLM's grade is hidden until you submit.")
@@ -288,7 +289,7 @@ def render_label_audit_tab(queue: str = "sample"):
     pair = item.get("pair")
     if not pair:
         st.success("All sampled pairs are audited." if total else "No LLM labels yet.")
-        stats = api.get_audit_agreement()
+        stats = None if holdout else api.get_audit_agreement()  # holdout statistics come from eval_holdout.py, not the UI
         if stats and stats.get("n"):
             st.write({k: stats[k] for k in ("n", "exact", "within_1", "weighted_kappa_quadratic")})
         return
@@ -313,7 +314,7 @@ def render_label_audit_tab(queue: str = "sample"):
         if st.form_submit_button("Submit", type="primary"):
             if grade is None:
                 st.warning("Pick a grade first.")
-            elif api.submit_audit_label(pair["query_id"], pair["job_uid"], int(grade)):
+            elif api.submit_audit_label(pair["query_id"], pair["job_uid"], int(grade), queue=queue):
                 st.rerun()
             else:
                 st.error("Saving failed.")
@@ -504,7 +505,8 @@ def main():
         render_system_analytics_tab()
 
     with tab_audit:
-        render_label_audit_tab()
+        mode = st.radio("Which set", ["Blind audit (original)", "Holdout check (50)"], horizontal=True, key="audit_mode")
+        render_label_audit_tab(queue="holdout" if mode.startswith("Holdout") else "sample")
 
     with tab_ops:
         render_ops_tab()
