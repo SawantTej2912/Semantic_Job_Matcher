@@ -17,6 +17,9 @@ AUDIT_FRACTION = 0.2
 AUDIT_SEED = 'audit-v1'
 LABELER = 'user'
 QUEUE_SEED = 13
+HOLDOUT_LABELER = 'user_holdout'  # never mixed with the 'user' labels of the audit / review queues
+HOLDOUT_SEED = 14
+HOLDOUT_N = 50
 QUEUE_SYSTEM = 'diversity_cap'  # the current product path; its stored top-10 defines 'in the product top-10'
 
 
@@ -106,7 +109,8 @@ def agreement_for_set(eval_set: str, labeler: str = LABELER, audit_only: bool = 
 def next_item(eval_set: str, labeler: str = LABELER) -> dict:
     """Next unaudited pair (without the LLM grade) plus progress."""
     llm = store.load_labels(eval_set, 'llm')
-    sample = audit_sample(llm)
+    held = holdout_pairs(eval_set)
+    sample = [p for p in audit_sample(llm) if p not in held]  # holdout pairs must stay unseen until the holdout check
     done = store.load_labels(eval_set, 'human', labeler)
     done_pairs = {(q, u) for q, by in done.items() for u in by}
     n_done = sum(1 for p in sample if p in done_pairs)
@@ -159,5 +163,79 @@ def next_priority_item(eval_set: str, labeler: str = LABELER) -> dict:
     llm = store.load_labels(eval_set, 'llm')
     human = store.load_labels(eval_set, 'human', labeler)
     done_pairs = {(q, u) for q, by in human.items() for u in by}
-    queue = priority_queue(llm, done_pairs, product_top10(eval_set))
+    queue = priority_queue(llm, done_pairs | holdout_pairs(eval_set), product_top10(eval_set))
     return {'done': len(done_pairs), 'total': len(done_pairs) + len(queue), 'pair': queue[0] if queue else None}
+
+
+# ---- blind random holdout for the rubric v2 check (frozen before any grading) ---------------------------------------
+
+def frozen_holdout_path(eval_set: str) -> str:
+    return os.path.join(store.set_dir(eval_set), 'holdout_pairs.json')
+
+
+def _hold_key(qid: str, uid: str, seed: int) -> str:
+    return hashlib.md5(f"holdout|{seed}|{qid}|{uid}".encode()).hexdigest()
+
+
+def _allocate(counts: Dict[int, int], n: int) -> Dict[int, int]:
+    """Largest-remainder allocation of n picks proportional to counts (ties: lower grade first)."""
+    total = sum(counts.values())
+    raw = {g: n * c / total for g, c in counts.items()}
+    out = {g: int(v) for g, v in raw.items()}
+    for g in sorted(raw, key=lambda g: (-(raw[g] - out[g]), g))[:n - sum(out.values())]:
+        out[g] += 1
+    return out
+
+
+def holdout_sample(llm_labels: Dict[str, Dict[str, int]], excluded_pairs: Iterable[Tuple[str, str]],
+                   excluded_queries: Iterable[str], n: int = HOLDOUT_N, seed: int = HOLDOUT_SEED) -> List[Tuple[str, str]]:
+    """
+    n pairs stratified by the v1 LLM grade in the proportions of the whole label set (the blind audit took a fixed
+    fraction of every grade stratum, i.e. the same proportions), drawn by md5 order with `seed` from pairs that
+    have no human label and whose persona was not written by Gemini. Strata are interleaved by within-stratum rank,
+    as in audit_sample, so any prefix is roughly stratified.
+    """
+    ex_pairs, ex_q = set(excluded_pairs), set(excluded_queries)
+    counts: Dict[int, int] = {}
+    pools: Dict[int, List[Tuple[str, str]]] = {}
+    for qid, by_job in llm_labels.items():
+        for uid, g in by_job.items():
+            counts[g] = counts.get(g, 0) + 1
+            if qid not in ex_q and (qid, uid) not in ex_pairs:
+                pools.setdefault(g, []).append((qid, uid))
+    take = _allocate(counts, n)
+    keyed = []
+    for g, k in take.items():
+        pool = sorted(pools.get(g, []), key=lambda p: _hold_key(*p, seed))
+        if len(pool) < k:
+            raise ValueError(f"grade {g}: need {k} eligible pairs, have {len(pool)}")
+        for rank, p in enumerate(pool[:k]):
+            keyed.append(((rank + 0.5) / k, g, p))
+    keyed.sort(key=lambda t: (t[0], t[1], _hold_key(*t[2], seed)))
+    return [p for _, _, p in keyed]
+
+
+def holdout_list(eval_set: str) -> List[Tuple[str, str]]:
+    """The frozen holdout pairs in frozen order ([] when not frozen). Contains no grades."""
+    path = frozen_holdout_path(eval_set)
+    if not os.path.isfile(path):
+        return []
+    with open(path, encoding='utf-8') as f:
+        return [(p[0], p[1]) for p in json.load(f)['pairs']]
+
+
+def holdout_pairs(eval_set: str) -> Set[Tuple[str, str]]:
+    return set(holdout_list(eval_set))
+
+
+def next_holdout_item(eval_set: str, labeler: str = HOLDOUT_LABELER) -> dict:
+    """Next ungraded holdout pair in frozen order (no LLM grade) plus progress."""
+    frozen = holdout_list(eval_set)
+    done = store.load_labels(eval_set, 'human', labeler)
+    done_pairs = {(q, u) for q, by in done.items() for u in by}
+    item = {'done': sum(1 for p in frozen if p in done_pairs), 'total': len(frozen), 'pair': None}
+    for p in frozen:
+        if p not in done_pairs:
+            item['pair'] = p
+            break
+    return item

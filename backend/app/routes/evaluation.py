@@ -39,17 +39,19 @@ class AuditLabel(BaseModel):
     query_id: str
     job_uid: str
     grade: int = Field(ge=0, le=3)
+    queue: str = "sample"  # 'holdout' stores the grade under the separate labeler user_holdout
 
 
 @router.get("/audit/next")
 def audit_next(eval_set: str = "v1", queue: str = "sample"):
     """Next audit pair without the LLM grade, plus progress (done/total). queue=sample is the blind stratified audit;
-    queue=priority is the review queue (LLM grade 3 first, then product top-10, then grade 2)."""
+    queue=priority is the review queue (LLM grade 3 first, then product top-10, then grade 2);
+    queue=holdout serves the frozen 50-pair holdout in order (rubric v2 check)."""
     from services.evals import audit, pooling, store
-    if queue not in ("sample", "priority"):
-        raise HTTPException(status_code=400, detail="queue must be 'sample' or 'priority'")
+    if queue not in ("sample", "priority", "holdout"):
+        raise HTTPException(status_code=400, detail="queue must be 'sample', 'priority' or 'holdout'")
     try:
-        item = audit.next_priority_item(eval_set) if queue == "priority" else audit.next_item(eval_set)
+        item = {"priority": audit.next_priority_item, "holdout": audit.next_holdout_item}.get(queue, audit.next_item)(eval_set)
         schema = store.snapshot_schema(eval_set)
     except ValueError as e:
         raise HTTPException(status_code=404, detail=str(e)) from e
@@ -72,8 +74,15 @@ def audit_next(eval_set: str = "v1", queue: str = "sample"):
 @router.post("/audit/label")
 def audit_label(body: AuditLabel):
     from services.evals import audit, store
+    labeler = audit.LABELER
+    if body.queue == "holdout":
+        if (body.query_id, body.job_uid) not in audit.holdout_pairs(body.eval_set):
+            raise HTTPException(status_code=400, detail="not a holdout pair")
+        labeler = audit.HOLDOUT_LABELER
+    elif body.queue not in ("sample", "priority"):
+        raise HTTPException(status_code=400, detail="queue must be 'sample', 'priority' or 'holdout'")
     store.add_labels(body.eval_set, body.query_id, [{"job_uid": body.job_uid, "grade": body.grade}],
-                     source="human", labeler=audit.LABELER)
+                     source="human", labeler=labeler)
     return {"ok": True}
 
 
