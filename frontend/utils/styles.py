@@ -121,10 +121,7 @@ CUSTOM_CSS = """
     }
     
     /* Progress Bars */
-    .stProgress > div > div {
-        background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
-        border-radius: 10px;
-    }
+    /* progress bars use the theme's primary color (a gradient here also painted the label row) */
     
     /* Expander */
     .streamlit-expanderHeader {
@@ -257,5 +254,53 @@ CUSTOM_CSS = """
     ::-webkit-scrollbar-thumb:hover {
         background: linear-gradient(135deg, #764ba2 0%, #667eea 100%);
     }
+
+    /* ---- layout additions (ui-polish) ---- */
+    [data-testid="stToolbar"], [data-testid="stDecoration"] {display: none !important;}
+    .block-container {padding-top: 2rem; max-width: 1400px;}
+
+    .app-header {text-align: center; padding: 8px 0 18px 0;}
+    .app-header h1 {font-size: 2.6rem; margin: 0 0 6px 0;}
+    .app-tagline {color: #c4b5fd; font-size: 1.1rem; font-weight: 500; margin: 0;}
+    .app-sub {color: #9ca3af; font-size: 0.9rem; margin: 4px 0 0 0;}
+
+    .brand {text-align: center; padding: 8px 0 16px 0;}
+    .brand-logo {width: 64px; height: 64px; margin: 0 auto; border-radius: 16px; font-size: 2rem;
+                 display: flex; align-items: center; justify-content: center;
+                 background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                 box-shadow: 0 6px 16px rgba(102, 126, 234, 0.35);}
+    .brand-name {color: #fff; font-weight: 700; font-size: 1.15rem; margin-top: 10px;}
+    .brand-sub {color: #a78bfa; font-size: 0.8rem;}
+
+    .status-row {display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;
+                 padding: 10px 14px; color: #d1d5db; font-size: 0.9rem;}
+    .muted {color: #9ca3af; font-size: 0.8rem; margin-bottom: 4px;}
+    .model-line {color: #d1d5db; font-size: 0.82rem; margin-top: 4px; line-height: 1.35;}
+
+    /* match cards: Streamlit bordered containers */
+    [data-testid="stVerticalBlockBorderWrapper"]:has(> div > [data-testid="stVerticalBlock"] > [data-testid="element-container"] .job-header) {
+        background: linear-gradient(135deg, rgba(99, 102, 241, 0.10) 0%, rgba(168, 85, 247, 0.08) 100%);
+        border: 1px solid rgba(139, 92, 246, 0.30) !important; border-radius: 14px !important;
+        box-shadow: 0 4px 18px rgba(139, 92, 246, 0.15); margin-bottom: 14px;}
+    .job-header {display: flex; justify-content: space-between; align-items: flex-start; gap: 16px;}
+    .job-header-text {min-width: 0;}
+    .job-title {color: #fff; font-size: 1.2rem; font-weight: 650; line-height: 1.3;}
+    .job-company {color: #a78bfa; font-size: 1rem; font-weight: 500; margin-top: 2px;}
+    .job-meta {color: #9ca3af; font-size: 0.85rem; margin-top: 4px;}
+    .similarity-badge {white-space: nowrap; flex-shrink: 0;}
+
+    .section-label {color: #9ca3af; font-size: 0.78rem; font-weight: 600; text-transform: uppercase;
+                    letter-spacing: 0.04em; margin: 12px 0 4px 0;}
+    .skill-row {margin: 4px 0 8px 0; line-height: 2.1;}
+    .profile-education {color: #e5e7eb; font-size: 0.95rem;}
+
+    /* secondary buttons (feedback, cancel, refresh) stay small and flat; primary keeps the gradient */
+    .stButton > button[kind="secondary"], .stFormSubmitButton > button[kind="secondaryFormSubmit"] {
+        background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.15);
+        box-shadow: none; padding: 4px 14px; font-size: 0.95rem; font-weight: 500;}
+    .stButton > button[kind="secondary"]:hover {background: rgba(139, 92, 246, 0.18); transform: none;}
+    [data-testid="stLinkButton"] a {border-radius: 10px; padding: 4px 14px;}
+    .stButton > button, .stFormSubmitButton > button {white-space: nowrap;}
+    .stFormSubmitButton > button {padding: 6px 18px; width: 100%;}
 </style>
 """

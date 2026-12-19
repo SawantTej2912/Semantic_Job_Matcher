@@ -116,9 +116,11 @@ def test_route_wiring_use_cloud():
     import os
     path = os.path.join(os.path.dirname(__file__), "..", "backend", "app", "routes", "resume.py")
     tree = ast.parse(open(path, encoding="utf-8").read())
-    fns = {n.name: n for n in ast.walk(tree) if isinstance(n, ast.AsyncFunctionDef)}
+    fns = {n.name: n for n in ast.walk(tree) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))}
     for name in ("match_resume_to_jobs", "analyze_resume", "get_skill_gap"):
         fn = fns[name]
+        # blocking work (parse, embed, LLM): must be a sync route so FastAPI runs it off the event loop
+        assert isinstance(fn, ast.FunctionDef), f"{name} must be `def`, not `async def`"
         args = {a.arg: d for a, d in zip(fn.args.args[-len(fn.args.defaults):], fn.args.defaults)}
         assert isinstance(args["use_cloud"], ast.Constant) and args["use_cloud"].value is False, name
         calls = [c for c in ast.walk(fn) if isinstance(c, ast.Call) and getattr(c.func, "id", "") == "process_resume"]

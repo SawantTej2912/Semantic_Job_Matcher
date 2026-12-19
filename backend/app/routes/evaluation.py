@@ -32,6 +32,66 @@ async def get_latest_evaluation():
         raise HTTPException(status_code=500, detail=f"Invalid evaluation JSON: {e}") from e
 
 
+PRODUCT_SYSTEM = "diversity_cap"  # what /api/resume/match runs (dense + per-company cap 2)
+_SUMMARY_METRICS = ("ndcg@10", "precision@10", "recall@30", "mrr@10", "max_company_share@10", "distinct_companies@10")
+
+
+def _results_dir(eval_set: str) -> str:
+    project_root = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
+    return os.path.join(project_root, "backend", "data", "eval", eval_set, "results")
+
+
+def _load(path: str):
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, json.JSONDecodeError):
+        return None
+
+
+@router.get("/summary")
+def evaluation_summary(eval_set: str = "v1"):
+    """Committed eval results for the UI: retrieval experiments (paired comparisons) and the skill-gap generation eval.
+    Numbers come straight from backend/data/eval/<set>/results/*.json; nothing is recomputed here."""
+    import glob
+    d = _results_dir(eval_set)
+    if not os.path.isdir(d):
+        raise HTTPException(status_code=404, detail=f"No results for eval set {eval_set}")
+    experiments = []
+    for path in sorted(glob.glob(os.path.join(d, "*_vs_*.json"))):
+        r = _load(path)
+        if not r or "metrics" not in r:
+            continue
+        dec = r.get("decision") or {}
+        experiments.append({
+            "system": r.get("system"), "baseline": r.get("baseline"), "n_queries": r.get("n_queries_compared"),
+            "created_at": r.get("created_at"), "file": os.path.basename(path),
+            "in_product": r.get("system") == PRODUCT_SYSTEM,
+            "rule": dec.get("rule"),
+            "metrics": {k: {"system": m.get("system_mean"), "baseline": m.get("baseline_mean"), "delta": m.get("delta"),
+                            "delta_ci95": m.get("delta_ci95")}
+                        for k, m in r["metrics"].items() if k in _SUMMARY_METRICS},
+        })
+    generation = []
+    for path in sorted(glob.glob(os.path.join(d, "generation_v[12]_*.json"))):
+        if path.endswith("_invalid.json"):
+            continue
+        r = _load(path) or {}
+        m, inj = r.get("metrics") or {}, r.get("injection_summary") or {}
+        if m.get("schema_valid_rate") is None:  # run did not complete (e.g. Groq quota); nothing to show
+            continue
+        generation.append({
+            "system": r.get("system") or os.path.basename(path)[len("generation_"):-len(".json")],
+            "schema_valid_rate": m.get("schema_valid_rate"),
+            "hallucinated_skill_rate_raw": m.get("hallucinated_skill_rate_raw"),
+            "raw_citation_validity": m.get("raw_citation_validity"),
+            "latency_ms_median": m.get("latency_ms_median"),
+            "injection_success": inj.get("success_final"), "injection_n": inj.get("n"),
+        })
+    return {"eval_set": eval_set, "product_system": PRODUCT_SYSTEM, "experiments": experiments, "generation": generation,
+            "rubric_holdout": _load(os.path.join(d, "rubric_v2_holdout.json"))}
+
+
 # ---- human audit of LLM labels (roadmap 1.c) -------------------------------------------------
 
 class AuditLabel(BaseModel):
