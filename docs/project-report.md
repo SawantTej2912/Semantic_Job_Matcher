@@ -1,3 +1,11 @@
+> **Historical document (written before the evaluation-first upgrade).** This report describes the original system:
+> RemoteOK-only ingestion, Gemini for per-job enrichment, Gemini embeddings and resume analysis, JSON-text embeddings and
+> a Python full-scan search. That is **no longer how the system works**, and its "Performance Metrics" and "Key Metrics"
+> (10-15 s per resume, 90 RPM, zero 429s, "50-70% faster") were ad-hoc observations during development (no benchmark, no recorded method) and should not be
+> cited. The current architecture, the measured results (with datasets, sample sizes and caveats) and the limitations are in
+> [`README.md`](../README.md), [`architecture.md`](architecture.md) and [`update.md`](../update.md).
+> The PDF version is the same original report.
+
 # 🎯 Real-Time Job Recommendation & Resume Intelligence System
 ## Complete End-to-End Project Report
 

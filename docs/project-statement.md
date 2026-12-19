@@ -1,3 +1,5 @@
+> **Historical document (original project statement).** The system has since been rebuilt around local embeddings, multi-source ingestion and an evaluation benchmark; see [`README.md`](../README.md) and [`architecture.md`](architecture.md) for the current design and measured results.
+
 # Real-Time Job Recommendation & Resume Intelligence System
 
 ## 📋 Project Overview

@@ -469,13 +469,12 @@ def main():
                 # Show loading state with status
                 with st.status("🤖 AI is analyzing your resume...", expanded=True) as status:
                     st.write("📄 Extracting text from PDF...")
-                    st.write("🧠 Creating professional profile with the " + ("cloud" if use_cloud else "local") + " LLM...")
-                    st.write("🔄 Rotating through API keys for optimal performance...")
+                    st.write("🧠 Creating professional profile with the local LLM...")
                     st.write("🎯 Generating 768-dimensional semantic embedding...")
                     st.write("🔍 Searching for matching job opportunities...")
                     
                     if include_skill_gap:
-                        st.write("📊 Analyzing skill gaps with combined AI analysis...")
+                        st.write("📊 Analyzing skill gaps with the " + ("cloud (Gemini)" if use_cloud else "local") + " LLM...")
                     
                     # Make API call
                     result = api.match_resume(
