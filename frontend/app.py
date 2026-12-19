@@ -20,8 +20,9 @@ from components.ui_components import (
 from utils.styles import CUSTOM_CSS
 from utils.api_client import BackendAPI
 
-CLOUD_NOTICE = ("Your name, email, phone and links are removed first, but the rest of your resume "
-                "(employers, schools, projects) is sent to Google (Gemini). "
+CLOUD_NOTICE = ("Speeds up the skill-gap step only; profile extraction stays on the local model. "
+                "Your skills list and summary are sent to Google (Gemini) with name, email, phone and links removed; "
+                "the summary may still mention employers, schools or projects. "
                 "That data is subject to the provider's terms.")
 
 

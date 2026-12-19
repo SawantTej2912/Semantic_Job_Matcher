@@ -183,7 +183,7 @@ def process_resume(pdf_bytes: bytes, use_cloud: bool = False) -> Dict[str, any]:
 
     Profile: built from the merged document; falls back to rules-only when the LLM is unavailable. The contact block is never embedded.
 
-    use_cloud: per-upload opt-in to send the REDACTED text to the cloud provider for profile extraction (default off).
+    use_cloud: per-upload opt-in (default off). resume_profile has no cloud chain, so extraction stays local either way.
 
     Returns text, profile, embedding, doc, resume_id (None if persistence failed), stats and timings_ms.
     """
