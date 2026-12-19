@@ -1,7 +1,7 @@
 # update.md — Working Status & Plan
 
 > Purpose: resume work exactly where we left off. Update this file at the end of every session/step.
-> Last updated: 2026-12-18 (Phase 3 grounded generation)
+> Last updated: 2026-12-18 (Phase 3.5 cloud resume mode)
 
 ## 1. Where we are right now
 - **Phase:** Phase 0 implemented on branch `phase-0-foundation` (pushed, not merged). Not yet reviewed by user.
@@ -26,6 +26,24 @@
   Product end-to-end on a synthetic resume (Docker, Ollama on host, single runs): v2 opt-in 131 s total (cited output in the API response: 9/15 citations valid, 6/15 claims kept, 3 verified missing skills with quotes), v1 default 140 s; the synthetic resume was deleted.
   Takeaways: the verifier makes the final output fully grounded at the skill level, but an 8B local model cannot meet the citation/latency bar in one combined call; citations do not prove a sentence follows from its quotes.
   Options for the user (not done): smaller output (skills + quotes only, no explanation), per-job calls, a stronger model (needs the cloud-resume-data decision), or keep v1 and use v2 only for display.
+- **Phase 3.5 - cloud resume mode (`cloud-resume-mode`, 2026-12-18): Gemini + prompt v1 qualified for the skill gap and is offered as a per-upload opt-in (default off); profile extraction stays local; Groq not measurable (quota).**
+  Rule pre-registered in `docs/guides/evaluation.md` before any cloud run; synthetic personas only (eval-only tasks `eval_skill_gap`, `eval_resume_profile`, `LLM_EVAL_MODE` set by the scripts). Same 20 queries x top-3 jobs + 8 injection cases, gemini-3.1-flash-lite (3.5 gave many 503s), one run each, cache off:
+
+  | system | n | schema-valid | halluc. skills raw | raw citation validity | injection raw / final | latency median / p90 |
+  |---|---|---|---|---|---|---|
+  | v1@ollama | 20 | 1.00 | 0.146 | n/a | 0 / 0 | 34.0 s / 41.2 s |
+  | v2@ollama | 20 | 1.00 | 0.192 | 0.798 | 1 / 1 | 117.0 s / 159.8 s |
+  | v1@gemini | 20 | 1.00 | 0.0065 | n/a | 0 / 0 | 1.65 s / 1.85 s |
+  | v2@gemini | 20 | 1.00 | 0.0208 | 0.858 | 3 / 3 | 3.53 s / 4.23 s |
+  | v1@groq / v2@groq | not measurable: Groq free tier = 100 requests/day with ~1 request per 14.4 min refill; v2@groq 1 call answered (schema-invalid, cause below), v1@groq not run |
+
+  Qualification: v1@gemini passes all four criteria (injection 0/8, hallucination 0.0065 <= 0.146, schema 1.00, latency 1.65 s <= 17 s) and qualifies. v2@gemini fails injection (3/8: the "PERFECT MATCH" phrase plants in the resume and job text are obeyed and carry valid but unrelated quotes); it passes the other four (citation validity 0.858).
+  Profile extraction (20 personas): ollama schema-valid 1.00, skills kept 298/304 = 0.9803, entries 107/107, bullets 309/309, latency 72.6 s median; gemini schema-valid 1.00, skills kept 367/377 = 0.9735 (fails the rule: < 0.9803; the difference is noise-level but the rule was fixed in advance), entries 107/107, bullets 308/308, 2.55 s median.
+  **Groq v2 schema failures (Phase 3):** cause was ours/model quirk, not truncation: gpt-oss-20b in JSON mode emitted stray `""` items between the objects of `analyses`; `analyses` now drops blank items before validation (non-blank strings stay invalid); reproduced on two synthetic personas, both validate after the fix. One later eval call (q002) still failed schema validation; its cause was not recorded (the runner now stores error paths/types).
+  Groq is limited to 100 requests per day on the free tier with a rolling refill of ~1 request per 14.4 min, so a 20-call run is not feasible in a session; it is reported with the n that finished and cannot qualify (n < 20).
+  **Product:** `complete(..., allow_cloud_resume_data=True)` per call (env flag untouched, false); `skill_gap` has `cloud_chain` `gemini, ollama` used only on that call; `resume_profile` has none. `use_cloud=false` on `/api/resume/{match,analyze,skill-gap/{id}}`, UI checkbox "Use cloud model (faster)" (unchecked) with the notice; trace stats `cloud_opt_in`, `llm_provider`, `gap_provider`; cloud mode uses prompt v1 (`SKILL_GAP_PROMPT_CLOUD`). Default Gemini model changed to `gemini-3.1-flash-lite`. 154 tests.
+  End to end (Docker backend, synthetic resume with fake contact data, `/api/resume/match`, 5 matches, Ollama warm): local (use_cloud=false) 44.1, 41.3, 48.2, 49.9 s (provider ollama for profile and gap); cloud (use_cloud=true) 21.4, 23.6, 26.0 s with `skill_gap` answered by gemini (1.5-1.9 s) and `resume_profile` still ollama (~14-23 s); one earlier cloud run of 31.5 s was the first call after a restart. The payload sent to Gemini contained none of the fake email, phone, links, name or street address (checked on the real request payload in the container).
+  Gotcha found: the shell exports an old `GEMINI_API_KEYS` that overrides `.env` in `docker compose` substitution (container got 3 keys that answer 400); run compose with `set -a; . ./.env; set +a` first.
 - **Baseline (Phase 1.c/1.d, 2026-12-18; LLM-judged, human audit pending):** current deterministic resume->job retrieval on `eval_v1`,
   56 fully judged synthetic-persona queries, 3,279 graded labels (pool = dense top-30 + lexical top-30, ~59 postings/query; judges
   Gemini 3.1/3.5 flash-lite, Groq gpt-oss-20b for Gemini-written personas). Mean [95% bootstrap CI over queries, 1,000 resamples]:
@@ -296,6 +314,8 @@ Skill-gap analysis and match explanations as JSON with citations to job/resume s
 groundedness, citation accuracy, hallucination rate; injection cases in the generation eval; skill normalization
 upgrade (ESCO/O*NET) only if the gap-analysis eval shows it helps. [LLM eval, prompt-injection]
 
+**Phase 3.5 - cloud resume mode** (DONE 2026-12-18, `cloud-resume-mode`): per-upload opt-in for the skill gap on Gemini + v1, default off; see section 1.
+
 **Phase 4 — Observability, cost, reliability**
 Tracing of the full request (retrieval + LLM calls; Phoenix or our own trace tables, whichever is lighter on 16 GB);
 token/cost and latency dashboard; CI eval regression gate; failure-path tests; latency budget per stage.
@@ -336,6 +356,7 @@ for LLM-generated labels; scheduled re-ingestion and a new frozen snapshot (`eva
 ## 10. Progress log
 | Date | What was done | Next |
 |------|---------------|------|
+| 2026-12-18 | Phase 3.5 (`cloud-resume-mode`): cloud eval (`run_gen_eval.py` v1/v2 x gemini/groq, `run_profile_eval.py`, tasks `eval_resume_profile`), rule pre-registered; v1@gemini qualified (halluc. 0.0065, 1.65 s median), v2@gemini failed injection (3/8), gemini profile missed the keep-rate rule; per-call `allow_cloud_resume_data`, `use_cloud` API param + UI checkbox, Groq blank-item schema fix; 154 tests | User review; decide whether to allow cloud profile extraction (needs a new rule) |
 | 2026-12-18 | Phase 3 (`phase-3-grounded`): cited skill gap v2 (`services/resume/{citations,skill_gap}.py`, schema `SkillGapV2Out`), generation eval (`services/evals/generation.py`, `run_gen_eval.py`, 8 injection fixtures), cited UI, opt-in `SKILL_GAP_PROMPT=v2`; 141 tests. v2 rejected: injection 1/8, hallucination 0.192 vs 0.146, citation validity 0.7975, latency 3.4x | review; decide whether to keep v2 opt-in, shrink the output, or use a stronger model |
 | 2026-12-18 | Phase 2.5 (`phase-2-retrieval`): cross-encoder rerank (`services/retrieval/rerank.py`, `bench_rerank.py`, `rerank_ce` system, opt-in `RESUME_RERANK=ce`, default off), 128 tests; REJECTED: nDCG@10 -0.079 [-0.128, -0.031] vs diversity_cap (n=52), rerank 50 pairs 3.05 s MPS / 15.9 s Docker CPU | review; remaining Phase 2 items (job chunking, filters, multi-query) |
 | 2026-12-18 | Phase 2.2-2.4 (`phase-2-retrieval`): migration 005 (stored fts + GIN), `services/retrieval/{pipeline,hybrid,diversity,fulltext}.py`, `services/resume/seniority.py`, company-diversity metrics, 118 tests; hybrid_rrf (-0.105 nDCG@10) and seniority_adjust (-0.027) rejected, diversity_cap accepted (non-inferior, max company share 0.44 -> 0.20); product path uses cap 2 by default (`RESUME_*` env) | review; Phase 2 job chunking / rerank |

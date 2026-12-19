@@ -51,16 +51,18 @@ def prepare_llm_text(text: str, doc: ResumeDocument) -> Tuple[str, Dict[str, int
     return redacted, counts, injection
 
 
-def enrich(doc: ResumeDocument, text: str, complete: Optional[Callable] = None) -> Tuple[ResumeDocument, Dict]:
-    """Returns (document, stats). stats: profile_source, redaction, grounding, injection_lines_removed, ..."""
+def enrich(doc: ResumeDocument, text: str, complete: Optional[Callable] = None,
+           allow_cloud: bool = False) -> Tuple[ResumeDocument, Dict]:
+    """allow_cloud: per-upload opt-in, passed to the LLM client as allow_cloud_resume_data. Returns (document, stats). stats: profile_source, redaction, grounding, injection_lines_removed, ..."""
     if complete is None:
         from services import llm
         complete = llm.complete
     redacted, redaction, injection = prepare_llm_text(text, doc)
     stats: Dict = {'profile_source': 'rules', 'redaction': redaction, 'injection_lines_removed': injection}
     try:
+        extra = {'allow_cloud_resume_data': True} if allow_cloud else {}
         result = complete("resume_profile", messages=build_messages(redacted), schema=ResumeExtractOut,
-                          max_tokens=2000)
+                          max_tokens=2000, **extra)
     except Exception as e:  # unavailable provider, timeout, invalid JSON ...: rules output stands
         logger.warning("Resume LLM extraction unavailable (%s); using rules output", type(e).__name__)
         stats['llm_error'] = type(e).__name__

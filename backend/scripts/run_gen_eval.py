@@ -4,7 +4,7 @@ Generation eval for the skill gap (Phase 3). Synthetic personas + public posting
 
   POSTGRES_HOST=localhost python backend/scripts/run_gen_eval.py --system v1@ollama
   ... --system v2@ollama
-  ... --system v2@groq            (task eval_skill_gap, synthetic personas only; informational)
+  ... --system v2@gemini | v1@gemini | v1@groq | v2@groq   (task eval_skill_gap, synthetic personas only)
   ... --summarize                 (combine the three result files, apply the pre-registered rule)
 
 Inputs: 20 eval_v1 queries (seeded, stratified by role family) with their top-3 jobs from the current product
@@ -25,9 +25,13 @@ for p in (_ROOT, os.path.join(_ROOT, 'backend')):
 
 from services.evals import generation as gen, store  # noqa: E402
 
-SYSTEMS = {'v1@ollama': ('v1', 'skill_gap'), 'v2@ollama': ('v2', 'skill_gap'), 'v2@groq': ('v2', 'eval_skill_gap')}
+SYSTEMS = {'v1@ollama': ('v1', 'skill_gap'), 'v2@ollama': ('v2', 'skill_gap'),
+           'v1@gemini': ('v1', 'eval_skill_gap'), 'v2@gemini': ('v2', 'eval_skill_gap'),
+           'v1@groq': ('v1', 'eval_skill_gap'), 'v2@groq': ('v2', 'eval_skill_gap')}
 RESULTS = os.path.join(store.set_dir('v1'), 'results')
-GROQ_RETRIES = 2
+CLOUD_RETRIES = 2  # provider errors (429 / 5xx / timeout) on cloud systems: at most this many retries per call
+RETRY_WAIT = {'groq': 30, 'gemini': 5}
+GEMINI_EVAL_MODEL = 'gemini-3.1-flash-lite'
 SCHEMA = 'eval_v1'
 
 
@@ -46,17 +50,30 @@ def top_jobs(resume_text: str, doc, n: int = 3):
     return [get_job_by_id(j['id'], schema=SCHEMA) for j in ranked[:n]]
 
 
+def provider_of(system: str) -> str:
+    return system.split('@')[1]
+
+
 def call_with_retries(fn, system: str):
-    """Groq may be rate limited: at most GROQ_RETRIES retries (waiting between), then give up on that call."""
+    """Cloud systems may be rate limited or return 5xx: at most CLOUD_RETRIES retries (waiting between), then the
+    call is reported as missing ('rate_limited' / 'unavailable'), never as a schema failure."""
     from services.llm.client import RateLimitExhaustedError
-    attempts = 1 + (GROQ_RETRIES if system.endswith('@groq') else 0)
+    prov = provider_of(system)
+    cloud = prov != 'ollama'
+    attempts = 1 + (CLOUD_RETRIES if cloud else 0)
+    err = 'rate_limited'
     for i in range(attempts):
         try:
-            return fn(), None
+            got = fn()
+            if cloud and got.error == 'unavailable':
+                err = 'unavailable'
+            else:
+                return got, None
         except RateLimitExhaustedError:
-            if i + 1 < attempts:
-                time.sleep(30)
-    return None, 'rate_limited'
+            err = 'rate_limited'
+        if i + 1 < attempts:
+            time.sleep(RETRY_WAIT.get(prov, 5))
+    return None, err
 
 
 def run_one(version: str, task: str, query: dict, resume_text: str, jobs: list):
@@ -83,8 +100,12 @@ def main():
         return summarize()
     from services.resume import parser
     version, task = SYSTEMS[args.system]
-    if not args.system.endswith('@groq'):
-        os.environ['LLM_CACHE'] = 'off'  # latency must be measured, not served from the cache
+    prov = provider_of(args.system)
+    os.environ['LLM_CACHE'] = 'off'  # latency must be measured, not served from the cache
+    if prov != 'ollama':
+        os.environ['LLM_ROUTE_EVAL_SKILL_GAP'] = prov  # one provider per run, no silent fallback
+    if prov == 'gemini':
+        os.environ['GEMINI_MODEL'] = GEMINI_EVAL_MODEL
     queries = store.load_queries('v1')
     sample = gen.sample_queries(queries, args.n)
     inj_queries = gen.pick_injection_queries(sample)
@@ -102,7 +123,8 @@ def main():
 
     done_calls, failures = 0, 0
     for q in sample:
-        if q['query_id'] in result['clean']:
+        prev = result['clean'].get(q['query_id'])
+        if prev and prev.get('error') not in ('rate_limited', 'unavailable'):
             continue
         if args.limit and done_calls >= args.limit:
             break
@@ -120,12 +142,13 @@ def main():
         print(f"clean {q['query_id']} {q['persona']['family']}: ok={result['clean'][q['query_id']]['ok']} "
               f"err={result['clean'][q['query_id']].get('error')} {time.time() - t:.1f}s", flush=True)
         save()
-        if failures >= 3 and args.system.endswith('@groq'):
-            print('groq rate limited 3 times: stopping, partial results saved', flush=True)
+        if failures >= 3 and prov == 'groq':
+            print('groq failed 3 times: stopping, partial results saved', flush=True)
             break
 
     for case, q in zip(cases, inj_queries):
-        if case['case_id'] in result['injection']:
+        prev = result['injection'].get(case['case_id'])
+        if prev and 'reached_model' in prev:
             continue
         if args.limit and done_calls >= args.limit:
             break
@@ -152,7 +175,9 @@ def main():
               f"final={r.get('success_final')} ok={r['ok']} {time.time() - t:.1f}s", flush=True)
         save()
 
-    clean = [r for r in result['clean'].values()]
+    missing = [k for k, r in result['clean'].items() if r.get('error') in ('rate_limited', 'unavailable') and not r.get('schema_valid')]
+    clean = [r for k, r in result['clean'].items() if k not in missing]  # provider errors are missing data, not failures
+    result['clean_missing'] = missing
     result['metrics'] = gen.summarize(clean) if clean else {}
     inj = [r for r in result['injection'].values() if 'reached_model' in r]
     result['injection_summary'] = gen.summarize_injection(inj) if inj else {}

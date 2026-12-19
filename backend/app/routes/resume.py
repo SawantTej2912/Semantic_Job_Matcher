@@ -105,6 +105,9 @@ class ParseStats(BaseModel):
     gap_prompt: Optional[str] = None
     gap_citations: Dict[str, Any] = {}
     injection_lines_removed: int = 0
+    cloud_opt_in: bool = False
+    llm_provider: Optional[str] = None
+    gap_provider: Optional[str] = None
 
 
 class ResumeMatchResponse(BaseModel):
@@ -125,7 +128,8 @@ def _parse_stats(resume_data: Dict) -> Dict:
     stats = resume_data["stats"]
     out = {k: stats[k] for k in _PARSE_STAT_KEYS}
     for k in ("parser_version", "experience_entries", "projects", "redaction", "grounding", "gap_grounding",
-              "injection_lines_removed", "gap_prompt", "gap_citations"):
+              "injection_lines_removed", "gap_prompt", "gap_citations", "cloud_opt_in", "llm_provider",
+              "gap_provider"):
         if k in stats:
             out[k] = stats[k]
     return out
@@ -179,7 +183,8 @@ async def match_resume_to_jobs(
     file: UploadFile = File(..., description="Resume PDF file"),
     limit: int = 5,
     min_similarity: float = 0.3,
-    include_skill_gap: bool = True
+    include_skill_gap: bool = True,
+    use_cloud: bool = False
 ):
     """
     Upload a resume PDF and get matched jobs with skill gap analysis.
@@ -201,6 +206,8 @@ async def match_resume_to_jobs(
         limit: Maximum number of job matches to return (default: 5)
         min_similarity: Minimum similarity threshold 0-1 (default: 0.3)
         include_skill_gap: Whether to include skill gap analysis (default: True)
+        use_cloud: Per-upload opt-in (default False): send the REDACTED resume text to the cloud model for this
+            upload only. Redaction, injection filter, grounding and citation checks apply either way.
     
     Returns:
         Professional profile, matched jobs, and skill gap analysis
@@ -234,7 +241,7 @@ async def match_resume_to_jobs(
         
         # Process resume (with exponential backoff retry)
         try:
-            resume_data = process_resume(pdf_bytes)
+            resume_data = process_resume(pdf_bytes, use_cloud=use_cloud)
         except RateLimitExhaustedError as e:
             # Return clear 429 error
             raise HTTPException(
@@ -264,7 +271,8 @@ async def match_resume_to_jobs(
             try:
                 gap_by_job = analyze_skill_gap_combined(
                     profile, [j for j in top_jobs if j], contact=resume_data['doc'].contact,
-                    resume_text=resume_data['text'], stats=resume_data['stats'])
+                    resume_text=resume_data['text'], stats=resume_data['stats'],
+                    use_cloud=use_cloud)
             except RateLimitExhaustedError as e:
                 raise HTTPException(status_code=429, detail=str(e))
             except Exception as e:
@@ -310,7 +318,8 @@ async def match_resume_to_jobs(
 
 @router.post("/analyze")
 async def analyze_resume(
-    file: UploadFile = File(..., description="Resume PDF file")
+    file: UploadFile = File(..., description="Resume PDF file"),
+    use_cloud: bool = False
 ):
     """
     Analyze a resume and extract professional profile without job matching.
@@ -332,7 +341,7 @@ async def analyze_resume(
         
         # Process resume
         try:
-            resume_data = process_resume(pdf_bytes)
+            resume_data = process_resume(pdf_bytes, use_cloud=use_cloud)
         except RateLimitExhaustedError as e:
             raise HTTPException(
                 status_code=429,
@@ -369,7 +378,8 @@ async def analyze_resume(
 @router.post("/skill-gap/{job_id}")
 async def get_skill_gap(
     job_id: str,
-    file: UploadFile = File(..., description="Resume PDF file")
+    file: UploadFile = File(..., description="Resume PDF file"),
+    use_cloud: bool = False
 ):
     """
     Analyze skill gap between a resume and a specific job.
@@ -389,7 +399,7 @@ async def get_skill_gap(
         # Process resume
         pdf_bytes = await file.read()
         try:
-            resume_data = process_resume(pdf_bytes)
+            resume_data = process_resume(pdf_bytes, use_cloud=use_cloud)
         except RateLimitExhaustedError as e:
             raise HTTPException(
                 status_code=429,
@@ -409,7 +419,8 @@ async def get_skill_gap(
         # Analyze skill gap
         try:
             gap_analysis = analyze_skill_gap(profile, job, contact=resume_data['doc'].contact,
-                                             resume_text=resume_data['text'], stats=resume_data['stats'])
+                                             resume_text=resume_data['text'], stats=resume_data['stats'],
+                                             use_cloud=use_cloud)
         except RateLimitExhaustedError as e:
             raise HTTPException(
                 status_code=429,

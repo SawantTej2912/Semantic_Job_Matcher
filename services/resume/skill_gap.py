@@ -20,6 +20,7 @@ from services.resume.grounding import Source, ground_gap
 from services.resume.redact import redact
 
 DEFAULT_VERSION = 'v1'
+CLOUD_DEFAULT_VERSION = 'v1'  # prompt used in cloud mode (Phase 3.5 eval: gemini + v1 qualified, v2 failed injection)
 V1_DESC_CHARS = 300
 V2_DESC_CHARS = 1400
 V2_RESUME_CHARS = 4000
@@ -30,6 +31,11 @@ V1_MAX_TOKENS = 2000
 def prompt_version() -> str:
     v = os.getenv('SKILL_GAP_PROMPT', DEFAULT_VERSION).strip().lower()
     return v if v in ('v1', 'v2') else DEFAULT_VERSION
+
+
+def cloud_prompt_version() -> str:
+    v = os.getenv('SKILL_GAP_PROMPT_CLOUD', CLOUD_DEFAULT_VERSION).strip().lower()
+    return v if v in ('v1', 'v2') else CLOUD_DEFAULT_VERSION
 
 
 @dataclass
@@ -122,11 +128,13 @@ def messages_v2(redacted_resume: str, jobs: List[Dict]) -> list:
 
 # ---------------------------------------------------------------- runners
 
-def _call(run: GapRun, complete: Callable, task: str, messages: list, schema, max_tokens: int):
+def _call(run: GapRun, complete: Callable, task: str, messages: list, schema, max_tokens: int,
+          allow_cloud: bool = False):
     """One LLM call + schema validation. Returns validated dict or None (run.error set)."""
     run.prompt_text = '\n\n'.join(m['content'] for m in messages)
     try:
-        res = complete(task, messages=messages, max_tokens=max_tokens, temperature=0.2)
+        extra = {'allow_cloud_resume_data': True} if allow_cloud else {}  # per-upload opt-in, never from env
+        res = complete(task, messages=messages, max_tokens=max_tokens, temperature=0.2, **extra)
     except Exception as e:
         run.error = 'unavailable'
         run.error_type = type(e).__name__
@@ -137,18 +145,21 @@ def _call(run: GapRun, complete: Callable, task: str, messages: list, schema, ma
     run.prompt_tokens, run.completion_tokens = res.prompt_tokens, res.completion_tokens
     try:
         data = schema.model_validate(res.data or {}).model_dump()
-    except Exception:
+    except Exception as e:
         run.error = 'schema'
+        # field paths and error types only, never the offending values (they may come from the resume)
+        run.error_type = ';'.join(sorted({f"{'.'.join(str(x) for x in d['loc'])}:{d['type']}" for d in e.errors()}))[:300] \
+            if hasattr(e, 'errors') else type(e).__name__
         return None
     run.schema_valid = True
     return data
 
 
 def run_v1(resume_profile: Dict, resume_text: str, jobs: List[Dict], contact, complete: Callable,
-           task: str = 'skill_gap') -> GapRun:
+           task: str = 'skill_gap', allow_cloud: bool = False) -> GapRun:
     run = GapRun(version='v1')
     messages, run.redaction = messages_v1(resume_profile, jobs, contact)
-    data = _call(run, complete, task, messages, SkillGapOut, V1_MAX_TOKENS)
+    data = _call(run, complete, task, messages, SkillGapOut, V1_MAX_TOKENS, allow_cloud)
     if data is None:
         return run
     resume_src = Source(resume_text or f"{', '.join(resume_profile.get('skills', []))}\n{resume_profile.get('summary', '')}")
@@ -173,13 +184,13 @@ def run_v1(resume_profile: Dict, resume_text: str, jobs: List[Dict], contact, co
 
 
 def run_v2(redacted_resume: str, jobs: List[Dict], complete: Callable, task: str = 'skill_gap',
-           redaction: Optional[Dict[str, int]] = None) -> GapRun:
+           redaction: Optional[Dict[str, int]] = None, allow_cloud: bool = False) -> GapRun:
     """redacted_resume: the resume text after prepare_llm_text (injection lines dropped, PII redacted)."""
     run = GapRun(version='v2', redaction=redaction or {})
     messages = messages_v2(redacted_resume, jobs)
     resume_seen = neutralize(redacted_resume[:V2_RESUME_CHARS])  # the exact text between <resume> tags
     run.resume_source = resume_seen
-    data = _call(run, complete, task, messages, SkillGapV2Out, V2_MAX_TOKENS)
+    data = _call(run, complete, task, messages, SkillGapV2Out, V2_MAX_TOKENS, allow_cloud)
     if data is None:
         return run
     resume_q = QuoteSource(resume_seen)

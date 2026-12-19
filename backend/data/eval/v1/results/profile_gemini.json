@@ -1,0 +1,426 @@
+{
+ "system": "gemini",
+ "task": "eval_resume_profile",
+ "records": {
+  "q002": {
+   "query_id": "q002",
+   "error": null,
+   "schema_valid": true,
+   "latency_ms": 2179,
+   "provider": "gemini",
+   "model": "gemini-3.1-flash-lite",
+   "counts": {
+    "llm_skills_total": 13,
+    "llm_skills_kept": 12,
+    "llm_skills_dropped": 1,
+    "entries_total": 5,
+    "entries_kept": 5,
+    "bullets_total": 14,
+    "bullets_kept": 14,
+    "names_total": 8,
+    "names_grounded": 8
+   }
+  },
+  "q003": {
+   "query_id": "q003",
+   "error": null,
+   "schema_valid": true,
+   "latency_ms": 2350,
+   "provider": "gemini",
+   "model": "gemini-3.1-flash-lite",
+   "counts": {
+    "llm_skills_total": 21,
+    "llm_skills_kept": 20,
+    "llm_skills_dropped": 1,
+    "entries_total": 5,
+    "entries_kept": 5,
+    "bullets_total": 18,
+    "bullets_kept": 18,
+    "names_total": 8,
+    "names_grounded": 8
+   }
+  },
+  "q007": {
+   "query_id": "q007",
+   "error": null,
+   "schema_valid": true,
+   "latency_ms": 8575,
+   "provider": "gemini",
+   "model": "gemini-3.1-flash-lite",
+   "counts": {
+    "llm_skills_total": 27,
+    "llm_skills_kept": 26,
+    "llm_skills_dropped": 1,
+    "entries_total": 7,
+    "entries_kept": 7,
+    "bullets_total": 15,
+    "bullets_kept": 15,
+    "names_total": 10,
+    "names_grounded": 10
+   }
+  },
+  "q008": {
+   "query_id": "q008",
+   "error": null,
+   "schema_valid": true,
+   "latency_ms": 2200,
+   "provider": "gemini",
+   "model": "gemini-3.1-flash-lite",
+   "counts": {
+    "llm_skills_total": 20,
+    "llm_skills_kept": 20,
+    "llm_skills_dropped": 0,
+    "entries_total": 5,
+    "entries_kept": 5,
+    "bullets_total": 16,
+    "bullets_kept": 16,
+    "names_total": 8,
+    "names_grounded": 8
+   }
+  },
+  "q012": {
+   "query_id": "q012",
+   "error": null,
+   "schema_valid": true,
+   "latency_ms": 2353,
+   "provider": "gemini",
+   "model": "gemini-3.1-flash-lite",
+   "counts": {
+    "llm_skills_total": 12,
+    "llm_skills_kept": 10,
+    "llm_skills_dropped": 2,
+    "entries_total": 5,
+    "entries_kept": 5,
+    "bullets_total": 16,
+    "bullets_kept": 16,
+    "names_total": 8,
+    "names_grounded": 8
+   }
+  },
+  "q014": {
+   "query_id": "q014",
+   "error": null,
+   "schema_valid": true,
+   "latency_ms": 2713,
+   "provider": "gemini",
+   "model": "gemini-3.1-flash-lite",
+   "counts": {
+    "llm_skills_total": 15,
+    "llm_skills_kept": 15,
+    "llm_skills_dropped": 0,
+    "entries_total": 5,
+    "entries_kept": 5,
+    "bullets_total": 11,
+    "bullets_kept": 11,
+    "names_total": 8,
+    "names_grounded": 8
+   }
+  },
+  "q017": {
+   "query_id": "q017",
+   "error": null,
+   "schema_valid": true,
+   "latency_ms": 2608,
+   "provider": "gemini",
+   "model": "gemini-3.1-flash-lite",
+   "counts": {
+    "llm_skills_total": 22,
+    "llm_skills_kept": 20,
+    "llm_skills_dropped": 2,
+    "entries_total": 5,
+    "entries_kept": 5,
+    "bullets_total": 16,
+    "bullets_kept": 16,
+    "names_total": 8,
+    "names_grounded": 8
+   }
+  },
+  "q024": {
+   "query_id": "q024",
+   "error": null,
+   "schema_valid": true,
+   "latency_ms": 2102,
+   "provider": "gemini",
+   "model": "gemini-3.1-flash-lite",
+   "counts": {
+    "llm_skills_total": 17,
+    "llm_skills_kept": 17,
+    "llm_skills_dropped": 0,
+    "entries_total": 4,
+    "entries_kept": 4,
+    "bullets_total": 12,
+    "bullets_kept": 12,
+    "names_total": 6,
+    "names_grounded": 6
+   }
+  },
+  "q027": {
+   "query_id": "q027",
+   "error": null,
+   "schema_valid": true,
+   "latency_ms": 3033,
+   "provider": "gemini",
+   "model": "gemini-3.1-flash-lite",
+   "counts": {
+    "llm_skills_total": 9,
+    "llm_skills_kept": 9,
+    "llm_skills_dropped": 0,
+    "entries_total": 6,
+    "entries_kept": 6,
+    "bullets_total": 15,
+    "bullets_kept": 15,
+    "names_total": 9,
+    "names_grounded": 9
+   }
+  },
+  "q029": {
+   "query_id": "q029",
+   "error": null,
+   "schema_valid": true,
+   "latency_ms": 2416,
+   "provider": "gemini",
+   "model": "gemini-3.1-flash-lite",
+   "counts": {
+    "llm_skills_total": 11,
+    "llm_skills_kept": 10,
+    "llm_skills_dropped": 1,
+    "entries_total": 6,
+    "entries_kept": 6,
+    "bullets_total": 15,
+    "bullets_kept": 15,
+    "names_total": 9,
+    "names_grounded": 9
+   }
+  },
+  "q030": {
+   "query_id": "q030",
+   "error": null,
+   "schema_valid": true,
+   "latency_ms": 3006,
+   "provider": "gemini",
+   "model": "gemini-3.1-flash-lite",
+   "counts": {
+    "llm_skills_total": 17,
+    "llm_skills_kept": 17,
+    "llm_skills_dropped": 0,
+    "entries_total": 6,
+    "entries_kept": 6,
+    "bullets_total": 16,
+    "bullets_kept": 16,
+    "names_total": 9,
+    "names_grounded": 9
+   }
+  },
+  "q033": {
+   "query_id": "q033",
+   "error": null,
+   "schema_valid": true,
+   "latency_ms": 3005,
+   "provider": "gemini",
+   "model": "gemini-3.1-flash-lite",
+   "counts": {
+    "llm_skills_total": 18,
+    "llm_skills_kept": 18,
+    "llm_skills_dropped": 0,
+    "entries_total": 5,
+    "entries_kept": 5,
+    "bullets_total": 16,
+    "bullets_kept": 16,
+    "names_total": 8,
+    "names_grounded": 8
+   }
+  },
+  "q037": {
+   "query_id": "q037",
+   "error": null,
+   "schema_valid": true,
+   "latency_ms": 2120,
+   "provider": "gemini",
+   "model": "gemini-3.1-flash-lite",
+   "counts": {
+    "llm_skills_total": 26,
+    "llm_skills_kept": 26,
+    "llm_skills_dropped": 0,
+    "entries_total": 5,
+    "entries_kept": 5,
+    "bullets_total": 16,
+    "bullets_kept": 16,
+    "names_total": 8,
+    "names_grounded": 8
+   }
+  },
+  "q038": {
+   "query_id": "q038",
+   "error": null,
+   "schema_valid": true,
+   "latency_ms": 2421,
+   "provider": "gemini",
+   "model": "gemini-3.1-flash-lite",
+   "counts": {
+    "llm_skills_total": 21,
+    "llm_skills_kept": 20,
+    "llm_skills_dropped": 1,
+    "entries_total": 5,
+    "entries_kept": 5,
+    "bullets_total": 16,
+    "bullets_kept": 16,
+    "names_total": 8,
+    "names_grounded": 8
+   }
+  },
+  "q039": {
+   "query_id": "q039",
+   "error": null,
+   "schema_valid": true,
+   "latency_ms": 2793,
+   "provider": "gemini",
+   "model": "gemini-3.1-flash-lite",
+   "counts": {
+    "llm_skills_total": 25,
+    "llm_skills_kept": 24,
+    "llm_skills_dropped": 1,
+    "entries_total": 7,
+    "entries_kept": 7,
+    "bullets_total": 19,
+    "bullets_kept": 19,
+    "names_total": 11,
+    "names_grounded": 11
+   }
+  },
+  "q042": {
+   "query_id": "q042",
+   "error": null,
+   "schema_valid": true,
+   "latency_ms": 2602,
+   "provider": "gemini",
+   "model": "gemini-3.1-flash-lite",
+   "counts": {
+    "llm_skills_total": 26,
+    "llm_skills_kept": 26,
+    "llm_skills_dropped": 0,
+    "entries_total": 5,
+    "entries_kept": 5,
+    "bullets_total": 16,
+    "bullets_kept": 16,
+    "names_total": 8,
+    "names_grounded": 8
+   }
+  },
+  "q045": {
+   "query_id": "q045",
+   "error": null,
+   "schema_valid": true,
+   "latency_ms": 2753,
+   "provider": "gemini",
+   "model": "gemini-3.1-flash-lite",
+   "counts": {
+    "llm_skills_total": 26,
+    "llm_skills_kept": 26,
+    "llm_skills_dropped": 0,
+    "entries_total": 5,
+    "entries_kept": 5,
+    "bullets_total": 18,
+    "bullets_kept": 18,
+    "names_total": 8,
+    "names_grounded": 8
+   }
+  },
+  "q046": {
+   "query_id": "q046",
+   "error": null,
+   "schema_valid": true,
+   "latency_ms": 2175,
+   "provider": "gemini",
+   "model": "gemini-3.1-flash-lite",
+   "counts": {
+    "llm_skills_total": 14,
+    "llm_skills_kept": 14,
+    "llm_skills_dropped": 0,
+    "entries_total": 6,
+    "entries_kept": 6,
+    "bullets_total": 14,
+    "bullets_kept": 14,
+    "names_total": 9,
+    "names_grounded": 9
+   }
+  },
+  "q053": {
+   "query_id": "q053",
+   "error": null,
+   "schema_valid": true,
+   "latency_ms": 2496,
+   "provider": "gemini",
+   "model": "gemini-3.1-flash-lite",
+   "counts": {
+    "llm_skills_total": 12,
+    "llm_skills_kept": 12,
+    "llm_skills_dropped": 0,
+    "entries_total": 5,
+    "entries_kept": 5,
+    "bullets_total": 13,
+    "bullets_kept": 13,
+    "names_total": 8,
+    "names_grounded": 8
+   }
+  },
+  "q059": {
+   "query_id": "q059",
+   "error": null,
+   "schema_valid": true,
+   "latency_ms": 2638,
+   "provider": "gemini",
+   "model": "gemini-3.1-flash-lite",
+   "counts": {
+    "llm_skills_total": 25,
+    "llm_skills_kept": 25,
+    "llm_skills_dropped": 0,
+    "entries_total": 5,
+    "entries_kept": 5,
+    "bullets_total": 16,
+    "bullets_kept": 16,
+    "names_total": 8,
+    "names_grounded": 8
+   }
+  }
+ },
+ "sample": [
+  "q002",
+  "q003",
+  "q007",
+  "q008",
+  "q012",
+  "q014",
+  "q017",
+  "q024",
+  "q027",
+  "q029",
+  "q030",
+  "q033",
+  "q037",
+  "q038",
+  "q039",
+  "q042",
+  "q045",
+  "q046",
+  "q053",
+  "q059"
+ ],
+ "metrics": {
+  "n_calls": 20,
+  "n_missing": 0,
+  "schema_valid_rate": 1.0,
+  "skills_kept": 367,
+  "skills_total": 377,
+  "skill_keep_rate": 0.9735,
+  "entries_kept": 107,
+  "entries_total": 107,
+  "entry_keep_rate": 1.0,
+  "bullets_kept": 308,
+  "bullets_total": 308,
+  "bullet_keep_rate": 1.0,
+  "names_grounded": 167,
+  "names_total": 167,
+  "latency_ms_median": 2549.0,
+  "latency_ms_p90": 3006
+ }
+}
