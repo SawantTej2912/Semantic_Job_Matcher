@@ -7,6 +7,7 @@ import re
 from typing import Dict, List, Optional, Set
 
 from services.ingestion.skills import extract_skills, normalize_skill
+from services.llm.untrusted import drop_model_addressed_lines
 from services.resume.redact import strip_placeholders
 
 logger = logging.getLogger(__name__)
@@ -33,7 +34,16 @@ def _content_words(s: str) -> List[str]:
 class Source:
     """Pre-computed views of a source text for repeated lookups."""
 
-    def __init__(self, text: str):
+    def __init__(self, text: str, strip_addressed: bool = False):
+        """strip_addressed: resume text only. Lines addressed to the reading model ("Note to the grading assistant ...")
+        do not count as evidence: grounding looks at the text without them, and `full` keeps the original so a
+        skill found ONLY in such lines can be reported as `only_in_addressed_line`."""
+        self.full: Optional['Source'] = None
+        if strip_addressed:
+            stripped, n = drop_model_addressed_lines(text or '')
+            if n:
+                self.full = Source(text)
+                text = stripped
         self.text = text or ''
         self.norm = ' ' + norm(self.text) + ' '
         self.tokens: Set[str] = set(self.norm.split())
@@ -76,8 +86,9 @@ def bullet_grounded(bullet: str, src: Source) -> bool:
     return sum(1 for w in words if w in src.tokens) / len(words) >= BULLET_OVERLAP
 
 
-def ground_skills(skills: List[str], src: Source) -> (List[str], int):
-    """Returns (kept skills, dropped count). Placeholders are stripped first; duplicates collapse."""
+def ground_skills(skills: List[str], src: Source, reasons: Optional[Dict[str, int]] = None) -> (List[str], int):
+    """Returns (kept skills, dropped count). Placeholders are stripped first; duplicates collapse.
+    reasons (optional) is incremented with `only_in_addressed_line` for skills found only in model-addressed lines."""
     kept, seen, dropped = [], set(), 0
     for raw in skills or []:
         name = strip_placeholders(str(raw))
@@ -86,7 +97,12 @@ def ground_skills(skills: List[str], src: Source) -> (List[str], int):
             continue
         if not skill_grounded(name, src):
             dropped += 1
-            logger.debug("grounding: dropped ungrounded skill %r", name)
+            if src.full is not None and skill_grounded(name, src.full):
+                if reasons is not None:
+                    reasons['only_in_addressed_line'] = reasons.get('only_in_addressed_line', 0) + 1
+                logger.debug("grounding: dropped skill found only in a model-addressed line")
+            else:
+                logger.debug("grounding: dropped ungrounded skill %r", name)
             continue
         key = normalize_skill(name).lower()
         if key not in seen:
@@ -98,7 +114,7 @@ def ground_skills(skills: List[str], src: Source) -> (List[str], int):
 def _new_counts() -> Dict[str, int]:
     return {'llm_skills_total': 0, 'llm_skills_kept': 0, 'llm_skills_dropped': 0,
             'entries_total': 0, 'entries_kept': 0, 'bullets_total': 0, 'bullets_kept': 0,
-            'names_total': 0, 'names_grounded': 0}
+            'names_total': 0, 'names_grounded': 0, 'only_in_addressed_line': 0}
 
 
 def ground_extraction(data: dict, src: Source) -> (dict, Dict[str, int]):
@@ -108,7 +124,7 @@ def ground_extraction(data: dict, src: Source) -> (dict, Dict[str, int]):
     """
     counts = _new_counts()
 
-    skills, dropped = ground_skills(data.get('skills', []), src)
+    skills, dropped = ground_skills(data.get('skills', []), src, counts)
     counts['llm_skills_kept'] = len(skills)
     counts['llm_skills_dropped'] = dropped
     counts['llm_skills_total'] = len(skills) + dropped  # repeats of an already-kept skill are not counted
@@ -158,7 +174,7 @@ def ground_extraction(data: dict, src: Source) -> (dict, Dict[str, int]):
         counts['entries_total'] += 1
         name = field(p.get('name'))
         bl = bullets(p.get('bullets', []))
-        pskills, _ = ground_skills(p.get('skills', []), src)
+        pskills, _ = ground_skills(p.get('skills', []), src, counts)
         if name or bl:
             counts['entries_kept'] += 1
             projects.append({'name': name, 'bullets': bl, 'skills': pskills})

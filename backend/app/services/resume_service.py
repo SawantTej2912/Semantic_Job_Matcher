@@ -25,7 +25,7 @@ from services.embeddings.provider import get_provider
 from services.ingestion.skills import normalize_skill
 from services import llm
 from services.llm.client import LLMUnavailableError, RateLimitExhaustedError
-from services.llm.untrusted import drop_injection_lines
+from services.llm.untrusted import drop_injection_lines, drop_model_addressed_lines
 from services.resume import extract as resume_extract
 from services.resume import parser as resume_parser
 from services.resume import skill_gap
@@ -147,6 +147,7 @@ def analyze_skill_gap_combined(resume_profile: Dict, jobs: List[Dict], contact=N
         if version == 'v2':
             source_text = resume_text or f"Skills: {', '.join(resume_skills)}\n{resume_profile.get('summary', '')}"
             cleaned, injection_removed = drop_injection_lines(source_text)
+            cleaned, _ = drop_model_addressed_lines(cleaned)
             redacted, redaction = redact(cleaned, contact)
             run = skill_gap.run_v2(redacted, jobs, llm.complete, redaction=redaction, allow_cloud=use_cloud)
         else:
@@ -210,6 +211,8 @@ def process_resume(pdf_bytes: bytes, use_cloud: bool = False) -> Dict[str, any]:
     llm_stats = {}
     if llm.is_available("resume_profile", allow_cloud_resume_data=use_cloud):
         doc, llm_stats = resume_extract.enrich(doc, resume_text, allow_cloud=use_cloud)
+    else:
+        doc = resume_extract.sanitize_doc(doc, resume_text, llm_stats)  # rules-only profile gets the same defence
     profile_source = llm_stats.get("profile_source", "rules")
     profile = resume_parser.to_profile(doc)
     skills_source = "llm+lexicon" if any(sk.source == "llm" for sk in doc.skills) else "lexicon"
@@ -244,7 +247,8 @@ def process_resume(pdf_bytes: bytes, use_cloud: bool = False) -> Dict[str, any]:
         "projects": len(doc.projects),
         "cloud_opt_in": bool(use_cloud),
     }
-    for key in ("redaction", "grounding", "injection_lines_removed", "llm_provider", "llm_latency_ms", "llm_error"):
+    for key in ("redaction", "grounding", "injection_lines_removed", "model_addressed_lines_removed",
+                "rules_skills_dropped_addressed", "llm_provider", "llm_latency_ms", "llm_error"):
         if key in llm_stats:
             stats[key] = llm_stats[key]
 
