@@ -378,3 +378,15 @@ snapshot 7,275 vs live 9,667 searchable postings; **1 of 7,275 snapshot postings
 snapshot was cut, so the rest is the snapshot's 250-per-company cap (not drift); company JSD 0.0255 (top 50 companies + other); top-15 skills identical sets (mean absolute change in share 0.0035);
 median posting age 57.4 days at the snapshot vs 64.2 days now. Before that limited run (nothing re-ingested): 0 gone, 24.5% not in snapshot, JSD 0.0257.
 **Pre-registered rule outcome: no new snapshot recommended** (gone 0.01% < 25%; not-in-snapshot 24.8% < 30%, which is close only because of the cap; JSD 0.026 < 0.10). Only the 8 Lever boards were re-fetched, so this is a lower bound for gone/new; with a full re-ingest the numbers will be more informative.
+
+## Holdout check (rubric v2, blind random holdout)
+
+Rubric v2 was calibrated on the same 133 pairs it was written after, so that result is not out-of-sample. This check uses 50 fresh pairs.
+
+**Frozen sample (2026-12-19, before any grading).** `backend/data/eval/v1/holdout_pairs.json` (query_id, job_uid only; produced by `audit.holdout_sample`, seed 14):
+50 pairs of the eval_v1 LLM labels, excluding every pair that has a human label from any labeler (157 pairs), excluding the 6 Gemini-written personas (same rule as the calibration),
+stratified by v1 LLM grade in the proportions of the whole label set (the original blind audit took a fixed fraction of every grade stratum): grade 0: 7, 1: 17, 2: 14, 3: 12;
+md5 order within a grade, strata interleaved by relative rank like the original audit. Holdout pairs are also removed from the "sample" and "priority" queues so they are not seen earlier.
+
+**Pre-registered rule (written before any holdout grade exists).** On the 50 holdout pairs, adopt rubric v2 for label set v2 if QWK(v2 vs user) − QWK(v1 vs user) ≥ 0.05
+and within-±1 agreement does not drop by more than 0.02; otherwise keep v1.
