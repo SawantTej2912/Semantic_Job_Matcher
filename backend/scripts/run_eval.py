@@ -212,6 +212,7 @@ def compare_to_baseline(args, result, queries, labels, per_query, out_dir, compa
 
 
 def main():
+    os.environ.setdefault('LLM_EVAL_MODE', 'true')  # enables eval_* LLM tasks (synthetic data only)
     ap = argparse.ArgumentParser()
     ap.add_argument('--eval-set', default='v1')
     ap.add_argument('--system', default='baseline', choices=sorted(SYSTEMS) + ['combined'])

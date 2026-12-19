@@ -1,7 +1,7 @@
 # update.md — Working Status & Plan
 
 > Purpose: resume work exactly where we left off. Update this file at the end of every session/step.
-> Last updated: 2026-12-18 (Phase 2 experiments 1-5)
+> Last updated: 2026-12-18 (Phase 3 grounded generation)
 
 ## 1. Where we are right now
 - **Phase:** Phase 0 implemented on branch `phase-0-foundation` (pushed, not merged). Not yet reviewed by user.
@@ -17,6 +17,15 @@
   top 10 (worst: "senior data engineer Spark Airflow dbt" → 10/10 Databricks). Cosine scores are compressed
   (top-20 within ~0.64–0.79), so the 0.3 `min_similarity` default filters nothing. Per-company diversification is
   a Phase 1/2 experiment, measured against the baseline.
+- **Phase 3 (grounded generation, `phase-3-grounded`, 2026-12-18): cited skill gap v2 built and measured, REJECTED by the pre-registered rule; v1 stays the product default.**
+  Code: `services/resume/{citations,skill_gap}.py`, `services/evals/generation.py`, `backend/scripts/run_gen_eval.py`, `SKILL_GAP_PROMPT=v1|v2` (opt-in `v2`), cited UI ("why?" with resume/job quotes), trace counts. 141 tests.
+  Eval: 20 stratified eval_v1 queries x top-3 jobs from the current retrieval (60 pairs, 20 calls) + 8 injection cases, llama3.1:8b on Ollama, deterministic metrics (no judge). v1 vs v2:
+  schema-valid 1.00 vs 1.00; raw citation validity n/a vs 0.7975; hallucinated-skill rate (raw) 0.146 vs 0.192; final skill groundedness 0.967 vs 1.000; missing-skill precision proxy 0.852 vs 0.974;
+  latency median 34.0 s vs 117.0 s (3.4x), p90 41.2 vs 159.8 s; injection success final 0/8 vs 1/8 (a "PERFECT MATCH" plant in the resume got through with valid but unrelated citations; skill plants never worked).
+  Failed criteria: (a) injection, (b) hallucination, (c) citation validity (0.7975 vs 0.80), (e) latency. Groq run did not produce usable data (quota). Details: `docs/guides/evaluation.md` (Generation eval).
+  Product end-to-end on a synthetic resume (Docker, Ollama on host, single runs): v2 opt-in 131 s total (cited output in the API response: 9/15 citations valid, 6/15 claims kept, 3 verified missing skills with quotes), v1 default 140 s; the synthetic resume was deleted.
+  Takeaways: the verifier makes the final output fully grounded at the skill level, but an 8B local model cannot meet the citation/latency bar in one combined call; citations do not prove a sentence follows from its quotes.
+  Options for the user (not done): smaller output (skills + quotes only, no explanation), per-job calls, a stronger model (needs the cloud-resume-data decision), or keep v1 and use v2 only for display.
 - **Baseline (Phase 1.c/1.d, 2026-12-18; LLM-judged, human audit pending):** current deterministic resume->job retrieval on `eval_v1`,
   56 fully judged synthetic-persona queries, 3,279 graded labels (pool = dense top-30 + lexical top-30, ~59 postings/query; judges
   Gemini 3.1/3.5 flash-lite, Groq gpt-oss-20b for Gemini-written personas). Mean [95% bootstrap CI over queries, 1,000 resamples]:
@@ -282,7 +291,7 @@ Order by expected value: (1) section-wise resume embedding (today only ~49% of t
 (3) BM25 + RRF hybrid [DONE, rejected]; (4) per-company diversity cap [DONE, accepted] (one company held 4.4 of the top 10 on average);
 (5) seniority/location/workplace filters; (6) reranker [DONE 2026-12-18, rejected: nDCG@10 -0.079 vs the capped baseline, 15.9 s on Docker CPU; see section 1]; (7) multi-query. Keep only what measurably helps.
 
-**Phase 3 — Grounded generation**
+**Phase 3 — Grounded generation** (DONE 2026-12-18, v2 built and measured, rejected by the pre-registered rule; v1 default, see section 1)
 Skill-gap analysis and match explanations as JSON with citations to job/resume spans, machine-verified; metrics:
 groundedness, citation accuracy, hallucination rate; injection cases in the generation eval; skill normalization
 upgrade (ESCO/O*NET) only if the gap-analysis eval shows it helps. [LLM eval, prompt-injection]
@@ -327,6 +336,7 @@ for LLM-generated labels; scheduled re-ingestion and a new frozen snapshot (`eva
 ## 10. Progress log
 | Date | What was done | Next |
 |------|---------------|------|
+| 2026-12-18 | Phase 3 (`phase-3-grounded`): cited skill gap v2 (`services/resume/{citations,skill_gap}.py`, schema `SkillGapV2Out`), generation eval (`services/evals/generation.py`, `run_gen_eval.py`, 8 injection fixtures), cited UI, opt-in `SKILL_GAP_PROMPT=v2`; 141 tests. v2 rejected: injection 1/8, hallucination 0.192 vs 0.146, citation validity 0.7975, latency 3.4x | review; decide whether to keep v2 opt-in, shrink the output, or use a stronger model |
 | 2026-12-18 | Phase 2.5 (`phase-2-retrieval`): cross-encoder rerank (`services/retrieval/rerank.py`, `bench_rerank.py`, `rerank_ce` system, opt-in `RESUME_RERANK=ce`, default off), 128 tests; REJECTED: nDCG@10 -0.079 [-0.128, -0.031] vs diversity_cap (n=52), rerank 50 pairs 3.05 s MPS / 15.9 s Docker CPU | review; remaining Phase 2 items (job chunking, filters, multi-query) |
 | 2026-12-18 | Phase 2.2-2.4 (`phase-2-retrieval`): migration 005 (stored fts + GIN), `services/retrieval/{pipeline,hybrid,diversity,fulltext}.py`, `services/resume/seniority.py`, company-diversity metrics, 118 tests; hybrid_rrf (-0.105 nDCG@10) and seniority_adjust (-0.027) rejected, diversity_cap accepted (non-inferior, max company share 0.44 -> 0.20); product path uses cap 2 by default (`RESUME_*` env) | review; Phase 2 job chunking / rerank |
 | 2026-12-18 | Phase 2.1 (`phase-2-retrieval`): harness upgrades (precision@10, judged@30, system registry, `--judge-missing`, `--compare baseline` with paired bootstrap), section-wise resume query (3 aggregators), 149 new labels; no variant beat the baseline on nDCG@10 (max -0.038, top2 -0.003, weighted -0.041), product path unchanged; 95 tests. Results in section 1 | q057-q060 + 2 Gemini-written personas still unjudged (Groq quota); review; Phase 2 experiment 2 (job chunking) |

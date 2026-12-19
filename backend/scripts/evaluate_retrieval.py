@@ -241,6 +241,7 @@ def print_summary_table(payload: Dict[str, Any]) -> None:
 
 
 def main() -> None:
+    os.environ.setdefault('LLM_EVAL_MODE', 'true')  # enables eval_* LLM tasks (synthetic data only)
     parser = argparse.ArgumentParser(description="Evaluate semantic retrieval with synthetic resumes.")
     parser.add_argument(
         "--sample-size",

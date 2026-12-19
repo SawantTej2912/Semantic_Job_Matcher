@@ -23,6 +23,7 @@ Note: Ollama's default context is 4096 tokens; long resumes can be truncated by 
 | `skill_gap` | ollama | yes | yes |
 | `eval_generate` | groq, gemini, ollama | no | no |
 | `eval_judge` | gemini, groq | yes | no |
+| `eval_skill_gap` | groq | yes | no (SYNTHETIC personas only; generation eval) |
 
 Override a chain with `LLM_ROUTE_<TASK>` (comma list), e.g. `LLM_ROUTE_EVAL_GENERATE=groq,ollama`.
 Fallback to the next provider happens on 429 (after trying every Gemini key), 5xx, timeout/connection error,
@@ -47,3 +48,8 @@ See [resume-pipeline.md](resume-pipeline.md).
 ```sql
 SELECT task, provider, status, error_kind, latency_ms, cache_hit FROM llm_calls ORDER BY id DESC LIMIT 20;
 ```
+
+## Eval-only tasks
+`eval_*` tasks (`eval_generate`, `eval_judge`, `eval_skill_gap`) bypass the resume-data guard because they only see
+synthetic personas. They refuse to run unless `LLM_EVAL_MODE=true`, which the eval scripts set and the backend never
+does, so product code cannot route real resume text through them.

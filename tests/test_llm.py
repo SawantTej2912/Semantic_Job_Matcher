@@ -245,3 +245,12 @@ def test_resume_tasks_are_never_cached(monkeypatch, env):
     assert client.complete("resume_profile", prompt="r").cached is False
     assert client.complete("resume_profile", prompt="r").cached is False
     assert env["cache"] == {}
+
+
+def test_eval_tasks_blocked_outside_eval_mode(monkeypatch):
+    from services.llm import routing
+    monkeypatch.delenv('LLM_EVAL_MODE', raising=False)
+    for task in [t for t in routing.TASKS if t.startswith('eval_')]:
+        with pytest.raises(PermissionError):
+            routing.resolve_chain(task)
+    assert routing.resolve_chain('skill_gap')[0] == ['ollama']

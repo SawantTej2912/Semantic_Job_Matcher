@@ -37,3 +37,9 @@ class FakeHttp:
 @pytest.fixture
 def fixture():
     return load_fixture
+
+
+@pytest.fixture(autouse=True)
+def _llm_eval_mode(monkeypatch):
+    """Tests exercise eval_* LLM tasks with fake HTTP; the product never sets this flag."""
+    monkeypatch.setenv('LLM_EVAL_MODE', 'true')

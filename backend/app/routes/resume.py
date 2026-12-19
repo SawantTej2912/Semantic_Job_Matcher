@@ -8,7 +8,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, UploadFile, File, HTTPException
 from pydantic import BaseModel, Field
-from typing import List, Dict, Optional
+from typing import Any, List, Dict, Optional
 import logging
 import time
 
@@ -39,11 +39,37 @@ class ResumeProfile(BaseModel):
     job_titles: Optional[List[str]] = None
 
 
+class MatchingDetail(BaseModel):
+    skill: str
+    resume_quote: str
+    job_quote: str
+
+
+class MissingDetail(BaseModel):
+    skill: str
+    job_quote: str
+
+
+class Citation(BaseModel):
+    source: str
+    quote: str
+
+
+class CitedSentence(BaseModel):
+    sentence: str
+    citations: List[Citation] = []
+
+
 class SkillGapAnalysis(BaseModel):
-    """Skill gap analysis between resume and job."""
+    """Skill gap analysis between resume and job. The detail fields are filled by the cited prompt (v2) only;
+    matching_skills / missing_skills stay plain name lists for every client."""
     missing_skills: List[str]
     matching_skills: List[str]
     recommendations: List[str]
+    matching_details: List[MatchingDetail] = []
+    missing_details: List[MissingDetail] = []
+    explanation: List[CitedSentence] = []
+    fit_summary: Optional[CitedSentence] = None
 
 
 class JobMatch(BaseModel):
@@ -76,6 +102,8 @@ class ParseStats(BaseModel):
     redaction: Dict[str, int] = {}
     grounding: Dict[str, int] = {}
     gap_grounding: Dict[str, int] = {}
+    gap_prompt: Optional[str] = None
+    gap_citations: Dict[str, Any] = {}
     injection_lines_removed: int = 0
 
 
@@ -97,7 +125,7 @@ def _parse_stats(resume_data: Dict) -> Dict:
     stats = resume_data["stats"]
     out = {k: stats[k] for k in _PARSE_STAT_KEYS}
     for k in ("parser_version", "experience_entries", "projects", "redaction", "grounding", "gap_grounding",
-              "injection_lines_removed"):
+              "injection_lines_removed", "gap_prompt", "gap_citations"):
         if k in stats:
             out[k] = stats[k]
     return out
