@@ -281,3 +281,34 @@ noise-level, but the rule was fixed before the run, so profile extraction stays 
 finish; with retries capped at 2 the runner reports missing calls instead of failures. Obtained: `v2@groq` 1 answered call out of 4 attempted (3 rate-limited), and it failed schema validation; `v1@groq`: not run. Neither can qualify (n < 20).
 Two separate debug calls on `v2` (synthetic personas q003 and q002) both returned the stray `""` between `analyses` objects and both validate after the blank-item fix; the one post-fix eval call that failed schema (q002) happened before
 `error_type` (field paths and error types, no values) was recorded, so its exact cause is unknown. Raw output files: `generation_{v1,v2}_gemini.json`, `profile_{ollama,gemini}.json`, `generation_v2_groq.json` (partial).
+
+## Pre-merge retrieval gate (Phase 4: `backend/scripts/eval_gate.py`)
+
+A local check that a retrieval change did not silently hurt quality. It is **not** run in GitHub Actions: it needs the frozen
+`eval_v1` snapshot in Postgres and the local embedding model (a multi-GB download plus the full snapshot), and CI has neither.
+Run it before merging any change that touches embedding input, search SQL, scoring, diversity or the resume parser's output text.
+
+**What it runs.** The current product retrieval path (`pipeline.config_from_env()` = dense + diversity cap 2 by default) over the
+fully judged `eval_v1` queries (the same query selection as `run_eval.py`), scored with the existing LLM labels. No LLM calls are
+made and nothing is judged: pairs without a label count as unjudged (relevance 0), which is why coverage is checked below.
+It compares per-query metrics with the committed `backend/data/eval/v1/results/gate_baseline.json` (written by
+`eval_gate.py --write-baseline` from the current pipeline) using a **paired bootstrap over queries, 1000 resamples, seed 13**.
+
+**Pre-registered rule (written before the first run).**
+- **FAIL** if the nDCG@10 mean difference (current minus baseline) is below **-0.01** AND the paired 95% CI upper bound is below **0**.
+- **FAIL** if `max_company_share@10` rises by more than **0.05** (mean difference).
+- **FAIL** if mean `judged@10` coverage of the current rankings falls below **0.90** (the comparison cannot be measured reliably:
+  unlabelled results are scored as not relevant).
+- Otherwise **PASS**. Exit code 0 on PASS, 1 on FAIL.
+A passing gate means "no detectable regression on this set", not "improvement"; improvements still need the experiment rules above.
+When a change is intentional and accepted by those rules, regenerate the baseline with `--write-baseline` in the same commit.
+
+```
+POSTGRES_HOST=localhost python backend/scripts/eval_gate.py            # compare to gate_baseline.json
+POSTGRES_HOST=localhost python backend/scripts/eval_gate.py --write-baseline
+```
+
+**First run (2026-12-19, unchanged pipeline, host MPS; `--write-baseline` then the gate, 56 fully judged queries, labels as of that day).** Baseline written from dense + cap 2
+(its top-10 rankings are identical to the stored `diversity_cap.json` for all 56 queries; recall@30 differs, 0.647 vs 0.677, because labels were added after that run; nDCG@10 0.663 vs 0.664).
+Gate vs its own baseline: nDCG@10 0.663 vs 0.663 (delta +0.000, CI [+0.000, +0.000]), recall@30 0.647, MRR@10 0.947, judged@10 1.000, max_company_share@10 0.202 vs 0.202 (delta +0.000): **PASS**, exit code 0.
+A baseline-vs-itself run can only show that the plumbing works; it says nothing about sensitivity. The rule itself is covered by unit tests on synthetic per-query metrics (`tests/test_eval_gate.py`).

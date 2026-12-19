@@ -11,6 +11,8 @@ The plan lives in `update.md` (§7 Roadmap). Work only on the step you were give
   Never merge to `main`, force-push, or rewrite history. Push only the feature branch.
 - **Eval-first:** don't change retrieval/ranking behaviour (embedding input, search SQL, scoring) unless the step says
   so. Don't write performance numbers anywhere unless you measured them; say how they were measured.
+- **Retrieval changes:** run `POSTGRES_HOST=localhost ~/.venvs/semantic-job-matcher/bin/python backend/scripts/eval_gate.py` before merging
+  anything that touches embedding input, search SQL, scoring or diversity (local only, needs `eval_v1`; rule in `docs/guides/evaluation.md`).
 - **Proportionate:** no new services, databases or heavy dependencies unless the step asks. Postgres (with JSONB and
   pgvector) is the only datastore. Match the surrounding code style.
 - **LLMs:** all calls go through `services/llm` (see `docs/guides/llm-providers.md`). No LLM calls on the ingest path.

@@ -1,7 +1,7 @@
 # update.md — Working Status & Plan
 
 > Purpose: resume work exactly where we left off. Update this file at the end of every session/step.
-> Last updated: 2026-12-18 (Phase 3.5 cloud resume mode)
+> Last updated: 2026-12-19 (Phase 4 observability)
 
 ## 1. Where we are right now
 - **Phase:** Phase 0 implemented on branch `phase-0-foundation` (pushed, not merged). Not yet reviewed by user.
@@ -44,6 +44,12 @@
   **Product:** `complete(..., allow_cloud_resume_data=True)` per call (env flag untouched, false); `skill_gap` has `cloud_chain` `gemini, ollama` used only on that call; `resume_profile` has none. `use_cloud=false` on `/api/resume/{match,analyze,skill-gap/{id}}`, UI checkbox "Use cloud model (faster)" (unchecked) with the notice; trace stats `cloud_opt_in`, `llm_provider`, `gap_provider`; cloud mode uses prompt v1 (`SKILL_GAP_PROMPT_CLOUD`). Default Gemini model changed to `gemini-3.1-flash-lite`. 154 tests.
   End to end (Docker backend, synthetic resume with fake contact data, `/api/resume/match`, 5 matches, Ollama warm): local (use_cloud=false) 44.1, 41.3, 48.2, 49.9 s (provider ollama for profile and gap); cloud (use_cloud=true) 21.4, 23.6, 26.0 s with `skill_gap` answered by gemini (1.5-1.9 s) and `resume_profile` still ollama (~14-23 s); one earlier cloud run of 31.5 s was the first call after a restart. The payload sent to Gemini contained none of the fake email, phone, links, name or street address (checked on the real request payload in the container).
   Gotcha found: the shell exports an old `GEMINI_API_KEYS` that overrides `.env` in `docker compose` substitution (container got 3 keys that answer 400); run compose with `set -a; . ./.env; set +a` first.
+- **Phase 4 - observability, cost, reliability (`phase-4-observability`, 2026-12-19, based on `cloud-resume-mode`): built, not merged.**
+  Own tables, no Phoenix/OTel: `request_traces` (migration 006; numbers and names only) + `llm_calls.request_id`; contextvar request id set by `backend/app/middleware.py` for POST `/api/resume/*` and `/api/search/*`, `X-Request-ID` response header, trace write never fails the request.
+  `config/llm_pricing.json` (Ollama 0; Gemini/Groq prices `null`, not invented, so cost shows "n/a (no price set)"; tokens always shown). `GET /api/ops/summary?days=7` + Streamlit "Ops" tab. `GET /health` (DB ping + LLM-configured booleans) used by the compose healthcheck.
+  Fix: a 400/401/403 whose error says the API key is invalid/expired (Gemini `API_KEY_INVALID`) now rotates to the next key and then falls through the chain; other 400s still fail fast. Corrupt/empty/text-less PDFs return 400 instead of 500.
+  Measured (n = 5 per mode after 1 warm-up, synthetic resume, Docker backend + host Ollama, `backend/scripts/measure_stage_latency.py`): end-to-end local p50/p90 109.1 / 114.8 s, cloud 54.5 / 56.0 s; local stages p90 (ms): profile 55,288, skill_gap 59,586, embed 936, search 634, extract 37, parse 6; cloud skill_gap p90 2,172 ms (profile unchanged, still local). Budgets = ceil(p90 x 1.25) in `config/latency_budget.json` (local total 143,479 ms, cloud 69,967 ms). Caveat: higher than the Phase 3.5 single runs (44 s / 21-26 s) because of a longer resume and a busier machine; p90 of 5 samples is nearly the max.
+  Tests: failure paths (Ollama down, all keys 429, invalid-key rotation, schema-invalid output, DB down on persistence, trace-write failure, corrupt PDF, eval task outside eval mode) mocked, no network. CI: `.github/workflows/ci.yml` (Python 3.11, pgvector service, `requirements-ci.txt`, no model download, no secrets). Pre-merge gate `backend/scripts/eval_gate.py` (local only; rule pre-registered in `docs/guides/evaluation.md` before the first run; baseline `gate_baseline.json`; first run on the unchanged pipeline: PASS, nDCG@10 0.663 vs 0.663, max_company_share@10 0.202 vs 0.202, judged@10 1.000). 188 tests. Details: `docs/guides/observability.md`.
 - **Baseline (Phase 1.c/1.d, 2026-12-18; LLM-judged, human audit pending):** current deterministic resume->job retrieval on `eval_v1`,
   56 fully judged synthetic-persona queries, 3,279 graded labels (pool = dense top-30 + lexical top-30, ~59 postings/query; judges
   Gemini 3.1/3.5 flash-lite, Groq gpt-oss-20b for Gemini-written personas). Mean [95% bootstrap CI over queries, 1,000 resamples]:
@@ -316,9 +322,9 @@ upgrade (ESCO/O*NET) only if the gap-analysis eval shows it helps. [LLM eval, pr
 
 **Phase 3.5 - cloud resume mode** (DONE 2026-12-18, `cloud-resume-mode`): per-upload opt-in for the skill gap on Gemini + v1, default off; see section 1.
 
-**Phase 4 — Observability, cost, reliability**
-Tracing of the full request (retrieval + LLM calls; Phoenix or our own trace tables, whichever is lighter on 16 GB);
-token/cost and latency dashboard; CI eval regression gate; failure-path tests; latency budget per stage.
+**Phase 4 — Observability, cost, reliability** (DONE 2026-12-19, `phase-4-observability`; see section 1 and `docs/guides/observability.md`)
+Tracing of the full request (own `request_traces` table + request id on `llm_calls`, lighter than Phoenix on 16 GB); token/cost (prices left null until filled from the provider pages) and latency dashboard (Ops tab, `/api/ops/summary`);
+latency budgets per stage measured at n = 5 per mode (budget = ceil(p90 x 1.25)); failure-path tests; invalid-key rotation fix; `/health`; GitHub Actions CI for the tests (not the eval gate); local eval regression gate `eval_gate.py`.
 [observability/tracing, cost optimisation]
 
 **Phase 5 — Feedback + human approval loop**
@@ -356,6 +362,7 @@ for LLM-generated labels; scheduled re-ingestion and a new frozen snapshot (`eva
 ## 10. Progress log
 | Date | What was done | Next |
 |------|---------------|------|
+| 2026-12-19 | Phase 4 (`phase-4-observability`): `request_traces` + `llm_calls.request_id` (migration 006), request-id middleware, pricing config (null prices), `/api/ops/summary` + Ops tab, `/health` + healthcheck, latency budgets from measurements (local p90 total 114.8 s, cloud 56.0 s, n = 5), invalid-key rotation fix, corrupt PDF -> 400, failure-path tests, CI workflow, `eval_gate.py` (first run PASS); 188 tests | User review; fill Gemini/Groq prices; decide merge order with `cloud-resume-mode`; Phase 5 |
 | 2026-12-18 | Phase 3.5 (`cloud-resume-mode`): cloud eval (`run_gen_eval.py` v1/v2 x gemini/groq, `run_profile_eval.py`, tasks `eval_resume_profile`), rule pre-registered; v1@gemini qualified (halluc. 0.0065, 1.65 s median), v2@gemini failed injection (3/8), gemini profile missed the keep-rate rule; per-call `allow_cloud_resume_data`, `use_cloud` API param + UI checkbox, Groq blank-item schema fix; 154 tests | User review; decide whether to allow cloud profile extraction (needs a new rule) |
 | 2026-12-18 | Phase 3 (`phase-3-grounded`): cited skill gap v2 (`services/resume/{citations,skill_gap}.py`, schema `SkillGapV2Out`), generation eval (`services/evals/generation.py`, `run_gen_eval.py`, 8 injection fixtures), cited UI, opt-in `SKILL_GAP_PROMPT=v2`; 141 tests. v2 rejected: injection 1/8, hallucination 0.192 vs 0.146, citation validity 0.7975, latency 3.4x | review; decide whether to keep v2 opt-in, shrink the output, or use a stronger model |
 | 2026-12-18 | Phase 2.5 (`phase-2-retrieval`): cross-encoder rerank (`services/retrieval/rerank.py`, `bench_rerank.py`, `rerank_ce` system, opt-in `RESUME_RERANK=ce`, default off), 128 tests; REJECTED: nDCG@10 -0.079 [-0.128, -0.031] vs diversity_cap (n=52), rerank 50 pairs 3.05 s MPS / 15.9 s Docker CPU | review; remaining Phase 2 items (job chunking, filters, multi-query) |

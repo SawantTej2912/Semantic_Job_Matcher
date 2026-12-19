@@ -116,6 +116,22 @@ def _http_post(url: str, headers: dict, payload: dict, timeout: float) -> Tuple[
     return r.status_code, body
 
 
+_INVALID_KEY_MARKERS = ("api_key_invalid", "api key not valid", "api key expired", "invalid api key",
+                        "api key is invalid", "expired")
+
+
+def _is_invalid_key(status: int, body: Any) -> bool:
+    """401/403/400 whose error says the API key is invalid or expired (Gemini answers 400 API_KEY_INVALID).
+    Any other 400 is a bad request and must fail fast: rotating keys would not help."""
+    if status not in (400, 401, 403):
+        return False
+    try:
+        text = (body if isinstance(body, str) else json.dumps(body)).lower()
+    except (TypeError, ValueError):
+        return False
+    return any(m in text for m in _INVALID_KEY_MARKERS)
+
+
 # ---- one provider -----------------------------------------------------------
 
 _gemini_start = 0  # index of the last key that worked
@@ -136,7 +152,8 @@ def _call_once(provider: str, model: str, messages: list, want_json: bool,
         payload["reasoning_effort"] = "low"  # reasoning tokens count against max_tokens
 
     start = _gemini_start if provider == "gemini" else 0
-    last_kind = "rate_limit"
+    saw_rate_limit = False
+    saw_invalid_key = False
     for i in range(len(keys)):
         idx = (start + i) % len(keys)
         headers = {"Content-Type": "application/json"}
@@ -150,9 +167,13 @@ def _call_once(provider: str, model: str, messages: list, want_json: bool,
             raise _ProviderFailure("connection")
 
         if status == 429:
-            last_kind = "rate_limit"
+            saw_rate_limit = True
             logger.warning("%s key #%d rate limited", provider, idx + 1)
             continue  # rotate to the next key, if any
+        if _is_invalid_key(status, body):
+            saw_invalid_key = True
+            logger.warning("%s key #%d rejected as invalid or expired (HTTP %d)", provider, idx + 1, status)
+            continue  # a bad key is a key failure: rotate, then fall through the provider chain
         if status >= 500:
             raise _ProviderFailure(f"http_{status}")
         if status in (401, 403):
@@ -170,7 +191,7 @@ def _call_once(provider: str, model: str, messages: list, want_json: bool,
             _gemini_start = idx
         return {"text": text, "prompt_tokens": usage.get("prompt_tokens"),
                 "completion_tokens": usage.get("completion_tokens")}
-    raise _ProviderFailure(last_kind)
+    raise _ProviderFailure("rate_limit" if saw_rate_limit else "invalid_key")
 
 
 def _parse_json(text: str) -> dict:

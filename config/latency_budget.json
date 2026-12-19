@@ -1,0 +1,106 @@
+{
+  "_note": "Budget per stage = ceil(measured p90 x 1.25). Measured by backend/scripts/measure_stage_latency.py on a synthetic resume against the Docker backend; re-measure after changing models or hardware. The ops summary and dashboard flag stages whose p90 over the window exceeds the budget.",
+  "endpoint": "POST /api/resume/match",
+  "measured": {
+    "date": "2026-12-19",
+    "n_per_mode": 5,
+    "warmup_discarded": 1,
+    "method": "synthetic resume, limit=5, include_skill_gap=true, Docker backend, Ollama llama3.1:8b on host (local), gemini-3.1-flash-lite skill gap with use_cloud=true (cloud); percentiles = linear interpolation over n samples",
+    "samples": {
+      "local": {
+        "embed": {
+          "n": 5,
+          "p50_ms": 782,
+          "p90_ms": 936
+        },
+        "parse": {
+          "n": 5,
+          "p50_ms": 5,
+          "p90_ms": 6
+        },
+        "search": {
+          "n": 5,
+          "p50_ms": 335,
+          "p90_ms": 634
+        },
+        "extract": {
+          "n": 5,
+          "p50_ms": 32,
+          "p90_ms": 37
+        },
+        "profile": {
+          "n": 5,
+          "p50_ms": 53430,
+          "p90_ms": 55288
+        },
+        "skill_gap": {
+          "n": 5,
+          "p50_ms": 54424,
+          "p90_ms": 59586
+        },
+        "total": {
+          "n": 5,
+          "p50_ms": 109120,
+          "p90_ms": 114783
+        }
+      },
+      "cloud": {
+        "embed": {
+          "n": 5,
+          "p50_ms": 778,
+          "p90_ms": 794
+        },
+        "parse": {
+          "n": 5,
+          "p50_ms": 3,
+          "p90_ms": 4
+        },
+        "search": {
+          "n": 5,
+          "p50_ms": 279,
+          "p90_ms": 456
+        },
+        "extract": {
+          "n": 5,
+          "p50_ms": 15,
+          "p90_ms": 41
+        },
+        "profile": {
+          "n": 5,
+          "p50_ms": 51676,
+          "p90_ms": 52712
+        },
+        "skill_gap": {
+          "n": 5,
+          "p50_ms": 1931,
+          "p90_ms": 2172
+        },
+        "total": {
+          "n": 5,
+          "p50_ms": 54506,
+          "p90_ms": 55973
+        }
+      }
+    }
+  },
+  "budgets_ms": {
+    "local": {
+      "embed": 1170,
+      "parse": 8,
+      "search": 793,
+      "extract": 47,
+      "profile": 69110,
+      "skill_gap": 74483,
+      "total": 143479
+    },
+    "cloud": {
+      "embed": 993,
+      "parse": 5,
+      "search": 570,
+      "extract": 52,
+      "profile": 65890,
+      "skill_gap": 2715,
+      "total": 69967
+    }
+  }
+}

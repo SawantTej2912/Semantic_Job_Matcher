@@ -42,16 +42,23 @@ def cache_put(key: str, response: dict) -> None:
 
 def log_call(task, provider, model, status, error_kind=None, latency_ms=None,
              prompt_tokens=None, completion_tokens=None, cache_hit=False) -> None:
-    """No prompt or response text is ever written here."""
+    """No prompt or response text is ever written here. The row carries the current request id (if any)."""
+    request_id = None
+    try:
+        from services.observability import trace
+        request_id = trace.current_request_id()
+        trace.note_llm_call(provider, model, status, cache_hit, prompt_tokens, completion_tokens)
+    except Exception as e:
+        logger.debug("llm trace accounting failed: %s", e)
     try:
         from services.db.postgres import connection
         with connection() as conn, conn.cursor() as cur:
             cur.execute(
                 """INSERT INTO llm_calls (task, provider, model, status, error_kind, latency_ms,
-                                          prompt_tokens, completion_tokens, cache_hit)
-                   VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)""",
+                                          prompt_tokens, completion_tokens, cache_hit, request_id)
+                   VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)""",
                 (task, provider, model, status, error_kind, latency_ms,
-                 prompt_tokens, completion_tokens, cache_hit),
+                 prompt_tokens, completion_tokens, cache_hit, request_id),
             )
     except Exception as e:
         logger.debug("llm call log failed: %s", e)

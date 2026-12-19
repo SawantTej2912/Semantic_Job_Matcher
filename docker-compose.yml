@@ -45,6 +45,13 @@ services:
       - .:/app
       - model_cache:/models
     working_dir: /app/backend
+    healthcheck:
+      # /health: DB ping + whether an LLM provider is configured for skill_gap (503 when the DB is down)
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 120s
 
   # Embeds new/changed postings with the local model (same image as the backend).
   embedder:

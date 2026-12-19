@@ -1,0 +1,13 @@
+# Test dependencies for GitHub Actions (no torch / sentence-transformers: the tests fake the embedding model).
+pytest
+numpy
+psycopg2-binary
+pydantic
+pydantic-settings
+requests
+pyyaml
+tenacity
+fastapi
+httpx
+python-multipart
+pymupdf

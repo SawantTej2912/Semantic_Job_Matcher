@@ -18,7 +18,8 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.core.config import settings
 from app.api import routes
-from app.routes import search, resume, evaluation
+from app.routes import search, resume, evaluation, ops
+from app.middleware import RequestTraceMiddleware
 
 app = FastAPI(
     title=settings.PROJECT_NAME,
@@ -35,11 +36,15 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# Request id + trace row for POST /api/resume/* and /api/search/* (added after CORS so it wraps the app)
+app.add_middleware(RequestTraceMiddleware)
+
 # Include routers
 app.include_router(routes.router, prefix="/api/v1")
 app.include_router(search.router)  # Search endpoints at /api/search
 app.include_router(resume.router)  # Resume endpoints at /api/resume
 app.include_router(evaluation.router)  # Offline retrieval metrics at /api/evaluation
+app.include_router(ops.router)  # Request/LLM ops summary at /api/ops
 
 @app.on_event("startup")
 def run_migrations():
@@ -53,6 +58,27 @@ def run_migrations():
     if pipeline.config_from_env().rerank == 'ce':  # opt-in (experiment 5 rejected it): load the cross-encoder only when enabled
         from services.retrieval.rerank import get_reranker
         get_reranker()
+
+
+@app.get("/health")
+def health():
+    """Liveness + readiness: DB ping and whether any provider is configured for the skill-gap task (booleans only)."""
+    from fastapi.responses import JSONResponse
+    from services import llm
+    db_ok = True
+    try:
+        from services.db.postgres import get_connection
+        conn = get_connection()
+        try:
+            with conn.cursor() as cur:
+                cur.execute("SELECT 1")
+        finally:
+            conn.close()
+    except Exception:
+        db_ok = False
+    body = {"status": "ok" if db_ok else "degraded", "db": db_ok,
+            "llm_skill_gap_configured": bool(llm.is_available("skill_gap"))}
+    return JSONResponse(body, status_code=200 if db_ok else 503)
 
 
 @app.get("/")

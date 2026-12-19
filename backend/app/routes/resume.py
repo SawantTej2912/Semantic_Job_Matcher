@@ -16,8 +16,10 @@ from app.services.resume_service import (
     process_resume,
     analyze_skill_gap,
     analyze_skill_gap_combined,
+    InvalidResumeError,
     RateLimitExhaustedError
 )
+from services.observability import trace as obs_trace
 from app.services.vector_search import get_job_by_id
 from services.retrieval import pipeline
 from services.resume import store as resume_store
@@ -140,6 +142,8 @@ def _record_trace(endpoint: str, resume_data: Optional[Dict], matches: List[Dict
     """Persist a trace; never raises (a trace failure must not break the request)."""
     try:
         resume_data = resume_data or {}
+        obs_trace.record_stages(timings)  # per-request trace (request_traces) gets the same stage timings
+        obs_trace.set_cloud_opt_in(bool(resume_data.get("stats", {}).get("cloud_opt_in")))
         return resume_store.insert_trace(
             endpoint=endpoint,
             resume_id=resume_data.get("resume_id"),
@@ -248,6 +252,8 @@ async def match_resume_to_jobs(
                 status_code=429,
                 detail=str(e)
             )
+        except InvalidResumeError as e:
+            raise HTTPException(status_code=400, detail=str(e))
         
         timings.update(resume_data['timings_ms'])
 
@@ -308,6 +314,7 @@ async def match_resume_to_jobs(
         raise
     except Exception as e:
         logger.exception("Resume match failed")
+        obs_trace.set_error_kind(type(e).__name__)
         timings['total'] = (time.time() - start_time) * 1000
         _record_trace('match', resume_data, job_matches, timings, error=str(e))
         raise HTTPException(
@@ -347,6 +354,8 @@ async def analyze_resume(
                 status_code=429,
                 detail=str(e)
             )
+        except InvalidResumeError as e:
+            raise HTTPException(status_code=400, detail=str(e))
         
         timings = dict(resume_data['timings_ms'])
         timings['total'] = (time.time() - start_time) * 1000
@@ -368,6 +377,7 @@ async def analyze_resume(
         raise
     except Exception as e:
         logger.exception("Resume analysis failed")
+        obs_trace.set_error_kind(type(e).__name__)
         _record_trace('analyze', resume_data, [], {'total': (time.time() - start_time) * 1000}, error=str(e))
         raise HTTPException(
             status_code=500,
@@ -405,6 +415,8 @@ async def get_skill_gap(
                 status_code=429,
                 detail=str(e)
             )
+        except InvalidResumeError as e:
+            raise HTTPException(status_code=400, detail=str(e))
         
         profile = resume_data['profile']
         
@@ -444,6 +456,7 @@ async def get_skill_gap(
     except HTTPException:
         raise
     except Exception as e:
+        obs_trace.set_error_kind(type(e).__name__)
         raise HTTPException(
             status_code=500,
             detail=f"Skill gap analysis failed: {str(e)}"

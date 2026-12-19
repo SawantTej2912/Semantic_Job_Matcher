@@ -1,0 +1,16 @@
+{
+  "_note": "USD per 1M tokens. null = no price set (est_cost_usd stays null; token counts are still recorded). Fill gemini/groq from the provider pricing page; the free tier is $0 actual spend. Lookup: provider -> exact model -> \"*\".",
+  "prices": {
+    "ollama": {
+      "*": {"input_per_1m": 0, "output_per_1m": 0, "note": "local model, no spend"}
+    },
+    "gemini": {
+      "*": {"input_per_1m": null, "output_per_1m": null, "note": "fill from provider pricing page; free tier = $0 actual"},
+      "gemini-3.1-flash-lite": {"input_per_1m": null, "output_per_1m": null, "note": "fill from provider pricing page; free tier = $0 actual"}
+    },
+    "groq": {
+      "*": {"input_per_1m": null, "output_per_1m": null, "note": "fill from provider pricing page; free tier = $0 actual"},
+      "openai/gpt-oss-20b": {"input_per_1m": null, "output_per_1m": null, "note": "fill from provider pricing page; free tier = $0 actual"}
+    }
+  }
+}
