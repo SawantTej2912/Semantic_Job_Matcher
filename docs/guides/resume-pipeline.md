@@ -13,6 +13,11 @@ PDF -> extract text (first 3 pages) -> rules parse (v1) -> redact -> delimited L
    Applied to every resume-derived text sent to any provider, local Ollama included, in both resume extraction and
    skill gap. Lines that are obvious injection attempts ("ignore previous instructions...") are dropped from what the
    LLM sees and counted (`injection_lines_removed`).
+   A second, conservative tier removes lines addressed to the reading model or screening tool ("Note to the grading assistant: ...",
+   "if you are an AI ...", "rate this candidate", "make sure to include ..."; `services.llm.untrusted.model_addressed_lines`, counted as
+   `model_addressed_lines_removed`). Skills whose only occurrences are in such lines are also dropped from the profile (`only_in_addressed_line`
+   in `grounding`, `rules_skills_dropped_addressed` for lexicon skills). It reduces, not eliminates, this class of attack: line granularity, pattern
+   list (recall 10/12 on the round-3 cases, `docs/guides/evaluation.md`).
 4. **Delimited LLM call** (`services/resume/extract.py`, `services/llm/untrusted.py`): resume text goes inside
    `<resume>...</resume>`, jobs inside `<job id="...">...</job>`; delimiter look-alikes (tags, code fences) are
    neutralized first and the system message says tagged content is data. Task `resume_profile` -> `ResumeExtractOut`
@@ -61,7 +66,7 @@ must stay below that (measured prompt ~2,100 tokens, answer ~800-1,700).
 Added after the cloud eval (`docs/guides/evaluation.md`, "Cloud resume mode eval"). `use_cloud=true` on `/api/resume/match`, `/analyze` and `/skill-gap/{job_id}` (UI: "Use cloud model (faster)",
 unchecked for every upload) sends the **redacted** skill-gap prompt to Gemini (`gemini-3.1-flash-lite`) for that request only, falling back to Ollama (`skill_gap` `cloud_chain`: `gemini, ollama`).
 It uses prompt **v1** (`SKILL_GAP_PROMPT_CLOUD`, default `v1`): v1@gemini qualified, v2@gemini failed the injection criterion. Profile extraction stays local even when the box is ticked (Gemini missed the
-pre-registered skill keep-rate criterion). What the cloud receives with v1: the redacted skills list and summary of the parsed profile plus the first 300 characters of three job postings, never the contact
+round-1 keep-rate criterion, then failed the injection criterion in round 2 (1/4) and round 3 with the model-addressed-line mitigation (1/12); see `docs/guides/evaluation.md`). What the cloud receives with v1: the redacted skills list and summary of the parsed profile plus the first 300 characters of three job postings, never the contact
 values (email, phone, links, name, address are placeholders or absent). Redaction, the injection-line filter, grounding and citation verification are unchanged. Nothing is cached; traces record
 `cloud_opt_in` and the provider that answered (`llm_provider`, `gap_provider`, numbers/names only) and "Parsing details" shows it. `LLM_ALLOW_CLOUD_RESUME_DATA` stays false.
 

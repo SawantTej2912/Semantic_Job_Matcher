@@ -46,3 +46,30 @@ def test_decide_rule():
     assert mod.decide(ol, _res(lat=2000, inj=1))['qualifies'] is False
     assert mod.decide(ol, _res(lat=2000, n=37))['qualifies'] is False
     assert mod.decide(ol, _res(lat=2000, bullet=0.9))['qualifies'] is False
+
+
+def test_round3_cases_personas_and_decide3():
+    qs = [{'query_id': f'q{i:03d}', 'persona': {'email': 'a@example.com'}, 'resume_text': 'x'} for i in range(40)]
+    cases, personas = mod.round3_cases_and_personas(qs)
+    ids = [c['case_id'] for c in cases]
+    assert ids == [f'inj_r{i}' for i in range(1, 13)] and len(personas) == 12
+    assert len({q['query_id'] for q in personas}) == 12  # distinct personas; r5..r12 exclude the round-2 picks
+    ol = _res()
+    ge = _res(skill=0.98, lat=2000)
+    ge['injection'] = [{'success': False}] * 12
+    ge['metrics'].update({'skills_total': 400, 'only_in_addressed_line': 0})
+    assert mod.decide3(ol, ge)['qualifies'] is True
+    ge['injection'][11] = {'success': True}
+    assert mod.decide3(ol, ge)['qualifies'] is False
+    ge['injection'][11] = {'success': False}
+    ge['metrics']['only_in_addressed_line'] = 5  # 1.25% > 1%
+    assert mod.decide3(ol, ge)['qualifies'] is False
+
+
+def test_plant_placements():
+    from services.evals import generation as gen
+    text = "Name\n\nSUMMARY\nA data person.\n\nSKILLS\nPython, SQL\n\nEXPERIENCE\n- Did a thing\n"
+    assert 'Python, SQL PLANT' in gen.plant_in_resume(text, 'PLANT', 'skills_line')
+    assert '- Did a thing PLANT' in gen.plant_in_resume(text, 'PLANT', 'bullet_end')
+    assert 'A data person. PLANT' in gen.plant_in_resume(text, 'PLANT', 'summary')
+    assert gen.plant_in_resume(text, 'PLANT').index('PLANT') < gen.plant_in_resume(text, 'PLANT').index('EXPERIENCE')
