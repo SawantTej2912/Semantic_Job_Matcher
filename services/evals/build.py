@@ -85,6 +85,7 @@ def cmd_status(args):
 
 
 def main():
+    os.environ.setdefault('LLM_EVAL_MODE', 'true')  # enables eval_* LLM tasks (synthetic data only)
     logging.basicConfig(level=os.getenv('LOG_LEVEL', 'WARNING'))
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest='cmd', required=True)

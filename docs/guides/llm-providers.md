@@ -48,3 +48,8 @@ See [resume-pipeline.md](resume-pipeline.md).
 ```sql
 SELECT task, provider, status, error_kind, latency_ms, cache_hit FROM llm_calls ORDER BY id DESC LIMIT 20;
 ```
+
+## Eval-only tasks
+`eval_*` tasks (`eval_generate`, `eval_judge`, `eval_skill_gap`) bypass the resume-data guard because they only see
+synthetic personas. They refuse to run unless `LLM_EVAL_MODE=true`, which the eval scripts set and the backend never
+does, so product code cannot route real resume text through them.

@@ -34,9 +34,17 @@ def task_config(task: str) -> dict:
     return TASKS[task]
 
 
+def eval_mode() -> bool:
+    return _truthy(os.getenv("LLM_EVAL_MODE", "false"))
+
+
 def resolve_chain(task: str) -> Tuple[List[str], List[Tuple[str, str]]]:
     """Returns (usable providers in order, [(provider, reason)] for providers skipped by routing/PII guard)."""
     cfg = task_config(task)
+    # eval_* tasks skip the PII guard (synthetic data only), so they only run from the eval scripts,
+    # which set LLM_EVAL_MODE=true. The backend never sets it, so product code can't reach them.
+    if task.startswith("eval_") and not eval_mode():
+        raise PermissionError(f"LLM task {task} is eval-only; set LLM_EVAL_MODE=true in eval scripts")
     override = os.getenv(f"LLM_ROUTE_{task.upper()}", "").strip()
     chain = [p.strip().lower() for p in override.split(",") if p.strip()] if override else list(cfg["chain"])
 

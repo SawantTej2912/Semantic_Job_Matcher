@@ -72,6 +72,7 @@ def run_one(version: str, task: str, query: dict, resume_text: str, jobs: list):
 
 
 def main():
+    os.environ.setdefault('LLM_EVAL_MODE', 'true')  # enables eval_* LLM tasks (synthetic data only)
     ap = argparse.ArgumentParser()
     ap.add_argument('--system', choices=sorted(SYSTEMS))
     ap.add_argument('--summarize', action='store_true')
