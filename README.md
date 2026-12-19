@@ -155,10 +155,10 @@ round 2 (40 fresh personas, new tolerance rule fixed in advance) Gemini passed e
 | Check | Result | Source |
 |---|---|---|
 | LLM judge v1 vs the author's grades, 152 pairs of the blind audit | quadratic weighted kappa 0.652, exact 0.533, within 1 grade 0.954; binary relevance agreement 0.737. The judge gives grade 3 about twice as often (37 vs 18) | `docs/guides/evaluation.md`, `update.md` section 1 |
-| Rubric v2 (stricter grade 3), 133 pairs (Gemini-written personas excluded) | QWK 0.647 to 0.726, within 1 0.955 to 0.985, grade-3 count 32 to 19 (author: 16). Adoption rule met | [`rubric_v2_calibration.json`](backend/data/eval/v1/results/rubric_v2_calibration.json) |
+| Rubric v2 (stricter grade 3), 133 pairs (Gemini-written personas excluded) | QWK 0.647 to 0.726, within 1 0.955 to 0.985, grade-3 count 32 to 19 (author: 16). Adoption rule met in-sample | [`rubric_v2_calibration.json`](backend/data/eval/v1/results/rubric_v2_calibration.json) |
+| Rubric v2 on a fresh 50-pair blind holdout (pre-registered rule) | v1 QWK 0.406, v2 0.437 (+0.031 < 0.05), within 1 0.840 both, grade-3 count 12 / 5 (author: 11). **Rule: keep v1** | [`rubric_v2_holdout.json`](backend/data/eval/v1/results/rubric_v2_holdout.json) |
 
-The rubric v2 result is **in-sample**: the rubric was written after seeing the audit and evaluated on the same pairs, so it is weak evidence. A 50-pair blind holdout with a pre-registered rule is frozen
-([`holdout_pairs.json`](backend/data/eval/v1/holdout_pairs.json)); it is **pending the author's grades**, so nothing is claimed from it. The recorded `eval_v1` numbers all use the original v1 labels.
+The in-sample rubric v2 gain did not hold on the blind holdout, so the labels stay v1. Agreement on the holdout is lower than on the first audit (QWK 0.406 vs 0.652), so treat `eval_v1` as a tool for paired comparisons between systems (same labels on both sides), not as an absolute quality score.
 
 ### Latency per stage (Phase 4)
 
@@ -204,7 +204,7 @@ p90 of 5 samples is close to the maximum. Earlier single runs on a shorter resum
 
 - **Synthetic queries.** The 60 eval resumes are personas written by LLMs (Groq 48, Gemini 6, Ollama 6), not real resumes, and are shorter and cleaner than real ones. 92% exceed the 512-token embedding limit anyway (median 692 tokens).
 - **LLM-judged labels.** The judge agrees with one human at QWK 0.65 and over-grades 3s. There is one human, no inter-annotator agreement, and the 152 audited pairs are about 4% of the 3,400+ labels.
-  Rubric v2 is calibrated in-sample and its holdout is not graded yet.
+  On a fresh 50-pair blind holdout agreement is lower (QWK 0.41, within 1 grade 0.84); the stricter rubric v2 did not improve it enough to adopt.
 - **Small n, single runs.** 56 queries (2-21 per slice), one run per generation system, one run per rule check; the generation and injection evals have 8 and 4 cases. CIs are over queries only, not over LLM sampling.
   The multiple-comparison note (Bonferroni intervals are stored in the result JSONs) did not change any verdict.
 - **Limited corpus.** 55 curated boards (tech-heavy; Greenhouse, Lever, Ashby and RemoteOK) and a snapshot of 122 companies capped at 250 postings each; about 12% of postings have no lexicon skills, 54% have unknown workplace type.
@@ -212,7 +212,7 @@ p90 of 5 samples is close to the maximum. Earlier single runs on a shorter resum
 - **Laptop hardware.** All timings are from one MacBook Air M4 (16 GB), Docker without GPU, an 8B local model. Full local processing takes about 2 minutes per resume. Cloud timing depends on the provider's free-tier limits (Groq: 100 requests per day).
 - **Rejected ideas may be rejected only for this setup.** Hybrid search, reranking and section queries lost on this benchmark with these off-the-shelf models; that does not mean they fail elsewhere.
 - **Costs are not computed:** cloud prices are `null` in `config/llm_pricing.json` (tokens are recorded). No auth, rate limiting or upload quota; this is a single-user app. Redis is started by compose but not used by the backend.
-- **Pending (user):** grading of the 50-pair holdout; optional label set v2; optional cloud profile mode with a mitigation for the injection failure.
+- **Open:** a second human grader or more graded pairs to firm up label quality; optional cloud profile mode with a mitigation for the injection failure.
 
 ## Project layout and tests
 

@@ -407,6 +407,15 @@ with the audit / review labels (`user`) or the practice grades. The LLM grade is
    `backend/data/eval/v1/results/rubric_v2_holdout.json`. Nothing is written to `eval_labels`.
 4. Caveat to keep in mind: n = 50 is small (QWK moves a lot on 50 pairs), and a single judge run.
 
+**Result (2026-12-19, 50 holdout pairs graded blind by the user, labeler `user_holdout`; v2 judged once, gemini-3.1-flash-lite; raw file [`results/rubric_v2_holdout.json`](../../backend/data/eval/v1/results/rubric_v2_holdout.json)).**
+
+| rubric | QWK | exact | within ±1 | grade-3 count (user: 11) |
+|---|---|---|---|---|
+| v1 (stored labels) | 0.406 | 0.400 | 0.840 | 12 |
+| v2 | 0.437 | 0.460 | 0.840 | 5 |
+
+QWK gain +0.031 < 0.05, so the rule says **KEEP v1**; label set v2 is not built with rubric v2. Reading it: the in-sample gain (+0.079) did not hold out of sample, as the holdout was meant to test. On this sample v1 does not over-grade 3s (12 vs 11) and v2 under-grades them (5). Agreement on the holdout is also lower than on the original audit (QWK 0.406 vs 0.652, ±1 0.840 vs 0.954); with n = 50 and one grader this is partly noise, but it means the v1 labels are a coarse signal: use eval_v1 for paired comparisons between systems (same labels on both sides), not as an absolute quality number.
+
 ## Cloud profile eval (round 2)
 
 **Why a second round.** The Phase 3.5 rule for profile extraction required the Gemini skill keep-rate to be `>=` the ollama run's. Gemini missed by 0.007 (0.9735 vs 0.9803, 20 personas) while keeping
