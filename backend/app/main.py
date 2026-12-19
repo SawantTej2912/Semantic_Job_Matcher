@@ -18,7 +18,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.core.config import settings
 from app.api import routes
-from app.routes import search, resume, evaluation, ops
+from app.routes import search, resume, evaluation, ops, feedback
 from app.middleware import RequestTraceMiddleware
 
 app = FastAPI(
@@ -45,6 +45,7 @@ app.include_router(search.router)  # Search endpoints at /api/search
 app.include_router(resume.router)  # Resume endpoints at /api/resume
 app.include_router(evaluation.router)  # Offline retrieval metrics at /api/evaluation
 app.include_router(ops.router)  # Request/LLM ops summary at /api/ops
+app.include_router(feedback.router)  # Match feedback + review at /api/feedback
 
 @app.on_event("startup")
 def run_migrations():

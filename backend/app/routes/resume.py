@@ -120,6 +120,7 @@ class ResumeMatchResponse(BaseModel):
     processing_time_ms: float
     resume_id: Optional[str] = None
     trace_id: Optional[str] = None
+    request_id: Optional[str] = None  # HTTP request id (same as X-Request-ID); sent back with match feedback
     parse_stats: Optional[ParseStats] = None
 
 
@@ -304,6 +305,7 @@ async def match_resume_to_jobs(
             processing_time_ms=round(processing_time, 2),
             resume_id=resume_data.get('resume_id'),
             trace_id=trace_id,
+            request_id=obs_trace.current_request_id(),
             parse_stats=ParseStats(**_parse_stats(resume_data)),
         )
         

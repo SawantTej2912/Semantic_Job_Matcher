@@ -312,3 +312,69 @@ POSTGRES_HOST=localhost python backend/scripts/eval_gate.py --write-baseline
 (its top-10 rankings are identical to the stored `diversity_cap.json` for all 56 queries; recall@30 differs, 0.647 vs 0.677, because labels were added after that run; nDCG@10 0.663 vs 0.664).
 Gate vs its own baseline: nDCG@10 0.663 vs 0.663 (delta +0.000, CI [+0.000, +0.000]), recall@30 0.647, MRR@10 0.947, judged@10 1.000, max_company_share@10 0.202 vs 0.202 (delta +0.000): **PASS**, exit code 0.
 A baseline-vs-itself run can only show that the plumbing works; it says nothing about sensitivity. The rule itself is covered by unit tests on synthetic per-query metrics (`tests/test_eval_gate.py`).
+
+## Phase 5: label review queue, rubric v2 calibration, corpus drift
+
+### Review queue for LLM labels (`audit.priority_queue`)
+The human audit (152 pairs) found the v1 judge over-grades 3s (LLM 37 vs user 18; QWK 0.652). The Streamlit tab **Label review**
+(`GET /api/evaluation/audit/next?queue=priority`, grades saved through the existing `POST /api/evaluation/audit/label` as `label_source='human',
+labeler='user'`) works through the LLM labels that have no human label, in this order (stable, md5 with seed 13):
+1. LLM grade 3; 2. other pairs in the current product top-10 of their query (stored ranking of the `diversity_cap` system, cap 2);
+3. LLM grade 2 (the 2-vs-3 confusion is where judge and user disagreed); 4. the rest. Inside a tier, product top-10 pairs come first.
+The LLM grade is hidden from the view; the rubric (v2 text below) is shown. The pairs of the original blind audit are frozen in
+`backend/data/eval/v1/audit_pairs.json` (synthetic ids and the user's grades), so `eval_agreement.py --audit-only` keeps reporting the
+original statistics after more labels exist.
+
+**Human labels and metrics.** Default metrics (`run_eval.py`, `eval_gate.py`) stay on the v1 LLM labels, so the recorded eval_v1 numbers cannot move
+silently. `run_eval.py --labels human_over_llm` replaces the LLM grade with the user's grade on the pairs the user graded (it never adds pairs);
+results are written to `<system>__human_over_llm.json`, never over the v1 files.
+
+### Rubric v2 (stricter grade 3), `judge.RUBRIC_V2`, `--rubric v2` (default stays v1)
+```
+Grades (be strict; when you are unsure which of two grades fits, pick the LOWER one):
+3 = strong fit: give 3 ONLY when ALL three hold: the role family matches, the seniority matches (the posting is not clearly more junior or more senior than the candidate), and the core required skills of the posting are largely present on the resume. If any one of these is doubtful, the grade is at most 2.
+2 = reasonable fit: same role family, but the seniority is off by one level or some core required skills are missing or unclear.
+1 = weak fit: adjacent role family, seniority far off, or most core required skills missing.
+0 = not relevant: different role family.
+```
+The whole set is **not** re-judged; `build judge --rubric v2` refuses eval set v1 (labels from different rubrics are never mixed).
+
+### Calibration rule (registered 2026-12-19, before any v2 call)
+`backend/scripts/rubric_calibration.py` judges the user-audited pairs once with rubric v2 (gemini-3.1-flash-lite, eval mode, synthetic personas only, cache allowed,
+batches of 7 pairs per call grouped by persona) and compares v1 and v2 grades with the user's on the same pairs (nothing is written to `eval_labels`).
+Pairs of Gemini-written personas are skipped (the generator may not judge its own persona; v1 used Groq for them), and v1 is recomputed on exactly the compared pairs.
+**Adopt rubric v2 for a future label set v2 if QWK improves by >= 0.05 and within-1 agreement does not drop by more than 0.02.** Otherwise keep v1.
+Caveat: the v2 rubric was written after seeing the audit result (3s over-graded), and the 'user' grades were produced under the v1 rubric text, so the calibration is not a clean out-of-sample test. A single run of ~130 pairs is a small sample.
+
+### Corpus drift (`backend/scripts/check_drift.py`)
+Compares the live corpus (`public.searchable_jobs`) with the frozen snapshot `eval_v1`: counts, share of eval_v1 job_uids no longer live, share of live
+jobs not in eval_v1, company distribution shift (Jensen-Shannon divergence over the top 50 companies of either side plus an "other" bucket, log base 2, so 0 = same, 1 = disjoint),
+top-skill frequency shift (top 15 skills of each side with their share of postings), and median posting age (from `source_posted_at`, falling back to `first_seen_at`).
+Output: `backend/data/drift/latest.json` (aggregates and company / skill names only).
+**Pre-registered rule (2026-12-19, before the first run): recommend cutting a new snapshot (`eval_v2`) if >= 25% of eval_v1 jobs are gone OR >= 30% of live jobs are new
+OR company JSD >= 0.10.** The script only reports the recommendation; a new snapshot is a user decision (new frozen labels would also be needed).
+Re-ingestion on a schedule: see `docs/guides/ingestion.md` (Scheduled re-ingestion).
+
+### Results (2026-12-19)
+
+**Rubric v2 calibration** (`rubric_calibration.py --rubric v2`, gemini-3.1-flash-lite, eval mode, batches of up to 7 pairs per call, temperature 0.0; raw result in
+`backend/data/eval/v1/results/rubric_v2_calibration.json`). The user's audit has 152 graded pairs (not 147; the 5 practice grades are a separate labeler and excluded);
+19 of them belong to Gemini-written personas and were skipped (no self-judging), leaving **133 pairs**. v1 is the stored v1 label of the same 133 pairs:
+
+| rubric (n = 133) | QWK vs user | exact | within +-1 | grade-3 count (user 16) |
+|---|---|---|---|---|
+| v1 (stored labels) | 0.647 | 0.534 | 0.955 | 32 |
+| v2 (strict, this run) | 0.726 | 0.586 | 0.985 | 19 |
+| delta | +0.079 | +0.053 | +0.030 | -13 |
+
+Confusion (rows user 0-3, columns judge 0-3) v1: [12 3 0 0] [5 28 16 4] [0 14 19 16] [0 2 2 12]; v2: [15 0 0 0] [13 19 19 2] [0 10 33 6] [0 0 5 11].
+**Adoption rule: met** (QWK +0.079 >= +0.05 and within-1 +0.030, no drop). Reading it: v2 fixes most of the 2-graded-as-3 over-grading (user grade 2 judged 3: 16 -> 6) but also lowers some
+user-1 pairs to 0 (user grade 1 judged 0: 5 -> 13), so it is slightly too harsh at the low end. Caveats: one run, 133 pairs (small), v2 was written after seeing the v1 audit and the same pairs
+are used to evaluate it (not out-of-sample), batch composition differs from the original judging (pairs grouped by persona), and the same judge model family is used. Nothing was rebuilt:
+the eval_v1 labels and all recorded numbers are unchanged. A label set v2 with rubric v2 (and a fresh human audit sample, not these 133 pairs) is the follow-up if the user wants it.
+
+**Corpus drift** (`check_drift.py`, `backend/data/drift/latest.json`; run after the limited `reingest.sh --source lever` run of 2026-12-19; the live corpus had not been re-ingested since the snapshot on 2026-12-14..16):
+snapshot 7,275 vs live 9,667 searchable postings; **1 of 7,275 snapshot postings no longer live (0.01%)**; **2,393 live postings not in the snapshot (24.8%)**, but only 30 (0.3%) were first seen after the
+snapshot was cut, so the rest is the snapshot's 250-per-company cap (not drift); company JSD 0.0255 (top 50 companies + other); top-15 skills identical sets (mean absolute change in share 0.0035);
+median posting age 57.4 days at the snapshot vs 64.2 days now. Before that limited run (nothing re-ingested): 0 gone, 24.5% not in snapshot, JSD 0.0257.
+**Pre-registered rule outcome: no new snapshot recommended** (gone 0.01% < 25%; not-in-snapshot 24.8% < 30%, which is close only because of the cap; JSD 0.026 < 0.10). Only the 8 Lever boards were re-fetched, so this is a lower bound for gone/new; with a full re-ingest the numbers will be more informative.

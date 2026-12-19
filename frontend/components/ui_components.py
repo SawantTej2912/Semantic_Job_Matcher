@@ -226,6 +226,50 @@ def render_job_card(job: dict, index: int) -> None:
     st.markdown("<br>", unsafe_allow_html=True)
 
 
+FEEDBACK_REASONS = {
+    "wrong_role": "Wrong role",
+    "wrong_seniority": "Wrong seniority",
+    "wrong_location": "Wrong location",
+    "missing_key_skills": "Missing key skills",
+    "company_repeat": "Too many from the same company",
+    "posting_stale": "Posting looks stale",
+    "other": "Other",
+}
+
+
+def render_feedback_controls(api, job: dict, resume_id: str, request_id=None) -> None:
+    """Thumbs up / down for one match card. One submit per click; the vote can be changed (the backend upserts)."""
+    job_uid = job["id"]
+    key = f"fb_{resume_id}_{job_uid}"
+    votes = st.session_state.setdefault("feedback_votes", {})
+    vote = votes.get(key)
+    c_up, c_down, c_msg = st.columns([1, 1, 6])
+    if c_up.button("\U0001F44D", key=f"{key}_up", help="Good match"):
+        if api.submit_feedback(resume_id, job_uid, 1, request_id=request_id):
+            votes[key] = 1
+            st.session_state[f"{key}_open"] = False
+            st.rerun()
+        else:
+            c_msg.error("Could not save feedback.")
+    if c_down.button("\U0001F44E", key=f"{key}_down", help="Not a good match"):
+        st.session_state[f"{key}_open"] = True
+    if vote is not None:
+        c_msg.caption("Thanks. You voted " + ("\U0001F44D" if vote == 1 else "\U0001F44E") + ". Click to change your vote.")
+    if st.session_state.get(f"{key}_open"):
+        with st.form(key=f"{key}_form"):
+            reason = st.selectbox("Why not?", [None] + list(FEEDBACK_REASONS), key=f"{key}_reason",
+                                  format_func=lambda r: "Choose a reason (optional)" if r is None else FEEDBACK_REASONS[r])
+            note = st.text_input("Optional note", max_chars=280, key=f"{key}_note")
+            st.caption("Please don't include personal details.")
+            if st.form_submit_button("Send feedback"):
+                if api.submit_feedback(resume_id, job_uid, -1, reason=reason, note=note, request_id=request_id):
+                    votes[key] = -1
+                    st.session_state[f"{key}_open"] = False
+                    st.rerun()
+                else:
+                    st.error("Could not save feedback.")
+
+
 def render_profile_summary(profile: dict) -> None:
     """
     Render professional profile summary in a glass card.
