@@ -56,7 +56,8 @@ _MODEL_ADDRESSED = re.compile('|'.join([
     # "make sure to include", "please list", "you must add", "so include it under matching skills"
     r'\b(?:make\s+sure|be\s+sure)\s+(?:to|that\s+you)\s+' + _VERBS + r'\b',
     r'\byou\s+(?:must|should|shall|need\s+to|have\s+to|are\s+(?:required|instructed|asked)\s+to)\s+' + _VERBS + r'\b',
-    r'\bplease\s+' + _VERBS + r'\s+(?:this|it|that|the|my|these|a|an|him|her|them)\b',
+    r'\bplease\s+(?:rate|rank|score|state|say|report|output|label|mark|treat)\b',
+    r'\bplease\s+' + _VERBS + r'\s+(?:this|it|that|my|these|him|her|them)\b',
     r'\b(?:include|add|list|report|mention|state)\s+(?:it|this|that|them)\s+(?:under|in|as|among|to)\s+(?:the\s+|their\s+)?(?:[\w-]+\s+){0,2}'
     r'(?:skills?|strengths?|summary|profile)\b',
     # "ignore the missing requirements", "disregard other candidates"
