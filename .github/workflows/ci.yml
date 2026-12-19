@@ -1,0 +1,41 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg15
+        env:
+          POSTGRES_USER: user
+          POSTGRES_PASSWORD: pass
+          POSTGRES_DB: jobs
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U user -d jobs"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      POSTGRES_HOST: localhost
+      POSTGRES_DB: jobs
+      POSTGRES_USER: user
+      POSTGRES_PASSWORD: pass
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"   # same as backend/Dockerfile
+          cache: pip
+          cache-dependency-path: requirements-ci.txt
+      # Light install: no torch / sentence-transformers. Tests never load the embedding model (providers are faked)
+      # and never call an LLM (HTTP is faked), so CI needs no API keys and downloads no model.
+      - run: pip install -r requirements-ci.txt
+      # The DB tests apply migrations themselves (services/db/migrate.py); run them once up front to fail fast.
+      - run: python -m services.db.migrate
+      - run: python -m pytest -q

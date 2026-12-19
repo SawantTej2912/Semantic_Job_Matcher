@@ -147,7 +147,8 @@ docker compose up -d postgres && POSTGRES_HOST=localhost pytest   # include inte
 | [`docs/guides/ingestion.md`](docs/guides/ingestion.md) | Multi-source ingestion, dedup, freshness, snapshots |
 | [`docs/guides/kafka.md`](docs/guides/kafka.md) | Kafka reference & troubleshooting (written for the earlier ZooKeeper setup) |
 | [`docs/guides/search-api.md`](docs/guides/search-api.md) | Semantic search API (written for the earlier version) |
-| [`docs/guides/evaluation.md`](docs/guides/evaluation.md) | Running the retrieval evaluation |
+| [`docs/guides/evaluation.md`](docs/guides/evaluation.md) | Running the retrieval evaluation, the pre-merge gate |
+| [`docs/guides/observability.md`](docs/guides/observability.md) | Request traces, cost, ops dashboard, latency budgets, CI |
 | [`docs/rag-upgrade-design.md`](docs/rag-upgrade-design.md) | Target RAG architecture (its metrics are hypothetical) |
 | [`docs/project-report.md`](docs/project-report.md) / [`.pdf`](docs/project-report.pdf) | Original project report |
 | [`docs/project-statement.md`](docs/project-statement.md) | Original project statement |

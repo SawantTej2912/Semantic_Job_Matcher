@@ -28,6 +28,7 @@ from app.services.vector_search import (
 )
 from services.embeddings.provider import get_provider
 from services.retrieval import pipeline
+from services.observability import trace as obs_trace
 
 
 router = APIRouter(prefix="/api/search", tags=["search"])
@@ -49,7 +50,9 @@ async def semantic_search(query: SearchQuery):
     
     try:
         # Embed the query with the same model that embedded the corpus
+        t_embed = time.time()
         query_embedding = get_provider().embed_query(query.query)
+        embed_ms = (time.time() - t_embed) * 1000
         
         # Prepare filters
         filters = {}
@@ -63,11 +66,14 @@ async def semantic_search(query: SearchQuery):
         # Search for similar jobs
         # Same switches as the resume path; a free-text query has no parsed resume, so only the diversity cap applies.
         cfg = pipeline.config_from_env()
+        t_search = time.time()
         results = pipeline.retrieve(
             query_embedding, None, pipeline.RetrievalConfig(diversity_cap=cfg.diversity_cap), limit=query.limit,
             min_similarity=query.min_similarity, filters=filters if filters else None
         )
         
+        obs_trace.record_stages({"embed": embed_ms, "search": (time.time() - t_search) * 1000})
+
         # Calculate processing time
         processing_time = (time.time() - start_time) * 1000  # Convert to ms
         
@@ -81,6 +87,7 @@ async def semantic_search(query: SearchQuery):
     except EmptyIndexError as e:
         raise HTTPException(status_code=503, detail=str(e))
     except Exception as e:
+        obs_trace.set_error_kind(type(e).__name__)
         raise HTTPException(
             status_code=500,
             detail=f"Search failed: {str(e)}"

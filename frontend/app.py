@@ -184,6 +184,78 @@ def render_system_analytics_tab():
         st.dataframe(table_data, use_container_width=True, hide_index=True)
 
 
+def _ms(v):
+    return "-" if v is None else f"{v:,.0f}"
+
+
+def _pct(v):
+    return "-" if v is None else f"{v * 100:.1f}%"
+
+
+def render_ops_tab():
+    """Request and LLM-call aggregates: numbers only, never resume or job text."""
+    st.markdown("## Ops")
+    st.caption("Per-request traces and LLM calls from Postgres (numbers and names only). Stages flagged 'over' have "
+               "p90 above the budget in config/latency_budget.json (budgets apply to POST /api/resume/match).")
+    days = st.selectbox("Window", [1, 7, 30], index=1, format_func=lambda d: f"last {d} day(s)", key="ops_days")
+    if st.button("Refresh", key="refresh_ops"):
+        st.rerun()
+    data = api.get_ops_summary(days)
+    if not data:
+        st.error("Could not load the ops summary (is the backend up and migration 006 applied?).")
+        return
+
+    cost = data.get("cost") or {}
+    c1, c2, c3 = st.columns(3)
+    c1.metric("Prompt tokens", f"{cost.get('prompt_tokens', 0):,}")
+    c2.metric("Completion tokens", f"{cost.get('completion_tokens', 0):,}")
+    est = cost.get("est_cost_usd")
+    c3.metric("Est. cost (USD)", "n/a (no price set)" if est is None else f"${est:,.4f}")
+    if est is None:
+        st.caption("Prices are not set for some provider/model (config/llm_pricing.json); token counts are exact. "
+                   "Free tier = $0 actual.")
+
+    st.markdown("### Requests")
+    endpoints = data.get("endpoints") or []
+    if not endpoints:
+        st.info("No traced requests in this window yet.")
+    else:
+        st.dataframe([{
+            "Endpoint": e["endpoint"], "Mode": e["mode"], "Requests": e["requests"], "Errors": e["errors"],
+            "Error rate": _pct(e["error_rate"]), "p50 ms": _ms(e["total_p50_ms"]), "p90 ms": _ms(e["total_p90_ms"]),
+            "Budget ms": _ms(e["total_budget_ms"]),
+            "Budget": "over" if e["total_over_budget"] else ("ok" if e["total_over_budget"] is False else "-"),
+        } for e in endpoints], use_container_width=True, hide_index=True)
+        st.markdown("### Stages")
+        rows = []
+        for e in endpoints:
+            for name, s in e["stages"].items():
+                rows.append({
+                    "Endpoint": e["endpoint"], "Mode": e["mode"], "Stage": name, "n": s["n"],
+                    "p50 ms": _ms(s["p50_ms"]), "p90 ms": _ms(s["p90_ms"]), "Budget ms": _ms(s["budget_ms"]),
+                    "Budget": "over" if s["over_budget"] else ("ok" if s["over_budget"] is False else "-"),
+                })
+        st.dataframe(rows, use_container_width=True, hide_index=True)
+    kinds = data.get("request_error_kinds") or {}
+    if kinds:
+        st.write("Request error kinds: " + ", ".join(f"{k}: {n}" for k, n in sorted(kinds.items())))
+
+    st.markdown("### LLM calls")
+    llm = data.get("llm") or []
+    if not llm:
+        st.info("No LLM calls in this window yet.")
+    else:
+        st.dataframe([{
+            "Task": r["task"], "Provider": r["provider"], "Calls": r["calls"], "Errors": r["errors"],
+            "Error kinds": ", ".join(f"{k}: {n}" for k, n in sorted(r["error_kinds"].items())) or "-",
+            "p50 ms": _ms(r["p50_ms"]), "p90 ms": _ms(r["p90_ms"]),
+            "Prompt tok": r["prompt_tokens"], "Completion tok": r["completion_tokens"],
+            "Cache hit rate": _pct(r["cache_hit_rate"]), "Skipped (pii_guard)": r["skipped_pii_guard"],
+            "Skipped (other)": r["skipped_other"],
+            "Est. cost": "n/a (no price set)" if r["est_cost_usd"] is None else f"${r['est_cost_usd']:,.4f}",
+        } for r in llm], use_container_width=True, hide_index=True)
+
+
 def render_label_audit_tab():
     """Blind human audit of LLM relevance labels (roadmap 1.c). The LLM grade is never sent to the browser."""
     st.markdown("## Label audit")
@@ -249,7 +321,8 @@ def main():
         """)
         return
     
-    tab_resume, tab_analytics, tab_audit = st.tabs(["Resume Intelligence", "System Analytics", "Label audit"])
+    tab_resume, tab_analytics, tab_audit, tab_ops = st.tabs(
+        ["Resume Intelligence", "System Analytics", "Label audit", "Ops"])
 
     with tab_resume:
         # Main content area - Upload section
@@ -343,6 +416,9 @@ def main():
 
     with tab_audit:
         render_label_audit_tab()
+
+    with tab_ops:
+        render_ops_tab()
 
 
 if __name__ == "__main__":

@@ -108,6 +108,14 @@ class BackendAPI:
         except Exception:
             return None
 
+    def get_ops_summary(self, days: int = 7) -> Optional[Dict]:
+        """Request / LLM-call aggregates (numbers only) from /api/ops/summary."""
+        try:
+            response = requests.get(f"{self.base_url}/api/ops/summary", params={"days": days}, timeout=30)
+            return response.json() if response.status_code == 200 else None
+        except Exception:
+            return None
+
     def get_evaluation_latest(self) -> Optional[Dict]:
         """
         Fetch latest retrieval evaluation metrics (from evaluate_retrieval.py output).

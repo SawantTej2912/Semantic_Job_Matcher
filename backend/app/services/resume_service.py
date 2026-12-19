@@ -35,6 +35,10 @@ from services.resume import store as resume_store
 # Configure logging
 logger = logging.getLogger(__name__)
 
+class InvalidResumeError(ValueError):
+    """The upload is not a readable PDF with text; routes map this to HTTP 400. The message never echoes file content."""
+
+
 # Configuration
 MAX_PAGES_TO_EXTRACT = 3  # Only extract first 3 pages for speed
 
@@ -61,7 +65,8 @@ def extract_pdf(pdf_bytes: bytes, max_pages: int = MAX_PAGES_TO_EXTRACT) -> Dict
         return {"text": text.strip(), "pages_total": total_pages, "pages_extracted": pages_to_extract}
 
     except Exception as e:
-        raise Exception(f"Failed to extract text from PDF: {str(e)}")
+        logger.warning("PDF extraction failed: %s", type(e).__name__)
+        raise InvalidResumeError("Could not read the file as a PDF")
 
 
 def extract_text_from_pdf_bytes(pdf_bytes: bytes, max_pages: int = MAX_PAGES_TO_EXTRACT) -> str:
@@ -194,7 +199,7 @@ def process_resume(pdf_bytes: bytes, use_cloud: bool = False) -> Dict[str, any]:
     timings["extract"] = (time.time() - t0) * 1000
 
     if not resume_text or len(resume_text) < 50:
-        raise Exception("Could not extract meaningful text from PDF")
+        raise InvalidResumeError("Could not extract meaningful text from the PDF (scanned or empty?)")
 
     t = time.time()
     doc = resume_parser.parse_resume(resume_text)
