@@ -6,14 +6,18 @@ within-stratum rank so any prefix is itself roughly stratified (the user can sto
 sent to the labelling UI.
 """
 import hashlib
+import json
 import math
-from typing import Dict, List, Optional, Tuple
+import os
+from typing import Dict, Iterable, List, Optional, Set, Tuple
 
 from services.evals import store
 
 AUDIT_FRACTION = 0.2
 AUDIT_SEED = 'audit-v1'
 LABELER = 'user'
+QUEUE_SEED = 13
+QUEUE_SYSTEM = 'diversity_cap'  # the current product path; its stored top-10 defines 'in the product top-10'
 
 
 def _h(qid: str, uid: str) -> str:
@@ -71,12 +75,28 @@ def agreement(human: List[int], llm: List[int]) -> dict:
     }
 
 
-def agreement_for_set(eval_set: str, labeler: str = LABELER) -> Optional[dict]:
+def frozen_audit_path(eval_set: str) -> str:
+    return os.path.join(store.set_dir(eval_set), 'audit_pairs.json')
+
+
+def frozen_audit_pairs(eval_set: str) -> Optional[Set[Tuple[str, str]]]:
+    """The pairs of the original blind audit (synthetic ids only), frozen so later review labels cannot change its statistics."""
+    path = frozen_audit_path(eval_set)
+    if not os.path.isfile(path):
+        return None
+    with open(path, encoding='utf-8') as f:
+        return {(p[0], p[1]) for p in json.load(f)['pairs']}  # [query_id, job_uid, human grade]
+
+
+def agreement_for_set(eval_set: str, labeler: str = LABELER, audit_only: bool = False) -> Optional[dict]:
     llm = store.load_labels(eval_set, 'llm')
     human = store.load_labels(eval_set, 'human', labeler)
+    only = frozen_audit_pairs(eval_set) if audit_only else None
     h, l = [], []
     for qid, by_job in human.items():
         for uid, g in by_job.items():
+            if only is not None and (qid, uid) not in only:
+                continue
             if uid in llm.get(qid, {}):
                 h.append(g)
                 l.append(llm[qid][uid])
@@ -96,3 +116,48 @@ def next_item(eval_set: str, labeler: str = LABELER) -> dict:
             item['pair'] = (qid, uid)
             break
     return item
+
+
+def _qkey(qid: str, uid: str, seed: int) -> str:
+    return hashlib.md5(f"{seed}|{qid}|{uid}".encode()).hexdigest()
+
+
+def priority_queue(llm_labels: Dict[str, Dict[str, int]], human_done: Iterable[Tuple[str, str]],
+                   top10: Dict[str, Iterable[str]], seed: int = QUEUE_SEED) -> List[Tuple[str, str]]:
+    """
+    Review order for LLM labels that have no human label yet (the v1 judge over-grades 3s; see docs/guides/evaluation.md):
+      tier 0  LLM grade 3
+      tier 1  everything else in the current product top-10 for its query
+      tier 2  LLM grade 2 (the grade 2-vs-3 confusion is where the judge and the user disagreed)
+      tier 3  the rest
+    Inside a tier, product top-10 pairs come first; then a stable md5 order with `seed`.
+    """
+    done = set(human_done)
+    top = {q: set(u) for q, u in top10.items()}
+    keyed = []
+    for qid, by_job in llm_labels.items():
+        for uid, g in by_job.items():
+            if (qid, uid) in done:
+                continue
+            in_top = uid in top.get(qid, ())
+            tier = 0 if g == 3 else 1 if in_top else 2 if g == 2 else 3
+            keyed.append(((tier, 0 if in_top else 1, _qkey(qid, uid, seed)), (qid, uid)))
+    keyed.sort(key=lambda t: t[0])
+    return [p for _, p in keyed]
+
+
+def product_top10(eval_set: str, system: str = QUEUE_SYSTEM) -> Dict[str, List[str]]:
+    """Top-10 job_uids per query from the stored result of the product retrieval path ({} when not run yet)."""
+    path = os.path.join(store.set_dir(eval_set), 'results', f'{system}.json')
+    if not os.path.isfile(path):
+        return {}
+    with open(path, encoding='utf-8') as f:
+        return {q: r[:10] for q, r in (json.load(f).get('rankings') or {}).items()}
+
+
+def next_priority_item(eval_set: str, labeler: str = LABELER) -> dict:
+    llm = store.load_labels(eval_set, 'llm')
+    human = store.load_labels(eval_set, 'human', labeler)
+    done_pairs = {(q, u) for q, by in human.items() for u in by}
+    queue = priority_queue(llm, done_pairs, product_top10(eval_set))
+    return {'done': len(done_pairs), 'total': len(done_pairs) + len(queue), 'pair': queue[0] if queue else None}

@@ -170,7 +170,7 @@ def _group_ids(queries, key):
     return groups
 
 
-def compare_to_baseline(args, result, queries, labels, per_query, out_dir, companies):
+def compare_to_baseline(args, result, queries, labels, per_query, out_dir, companies, suffix):
     ref = args.compare
     bpath = os.path.join(out_dir, f'{ref}.json')
     base = json.load(open(bpath))
@@ -194,7 +194,7 @@ def compare_to_baseline(args, result, queries, labels, per_query, out_dir, compa
            'by_seniority_delta': deltas['seniority'], 'by_family_delta': deltas['family'],
            'decision': decide(args.system, cmp_) if (ref == 'baseline' or args.system.startswith('rerank_ce')) else None,
            'created_at': datetime.now(timezone.utc).isoformat(), 'git_commit': _git('rev-parse', '--short', 'HEAD')}
-    path = os.path.join(out_dir, f'{args.system}_vs_{ref}.json')
+    path = os.path.join(out_dir, f'{args.system}_vs_{ref}{suffix}.json')
     with open(path, 'w', encoding='utf-8') as f:
         json.dump(out, f, indent=2)
     print(f"\n{args.system} vs {ref} on {len(ids)} queries (paired bootstrap, {args.resamples} resamples, seed {args.seed}):")
@@ -224,6 +224,8 @@ def main():
     ap.add_argument('--sleep', type=float, default=3.0)
     ap.add_argument('--retries', type=int, default=8)
     ap.add_argument('--backoff', type=float, default=20.0)
+    ap.add_argument('--labels', default='llm', choices=store.LABEL_MODES,
+                    help="llm (default, the frozen v1 labels) or human_over_llm (the user's human grades replace the LLM grade; written to <system>__human_over_llm.json so v1 results are never overwritten)")
     ap.add_argument('--compare', default=None, help='compare against another system\'s stored result (baseline, or e.g. hybrid_rrf) on queries fully judged for both')
     args = ap.parse_args()
 
@@ -232,7 +234,8 @@ def main():
     from services.resume.parser import PARSER_VERSION
 
     schema = store.snapshot_schema(args.eval_set)
-    labels = store.load_labels(args.eval_set, 'llm')
+    labels = store.load_metric_labels(args.eval_set, args.labels)
+    suffix = '' if args.labels == 'llm' else f'__{args.labels}'
     pools_path = os.path.join(store.set_dir(args.eval_set), 'pools.json')
     pools = json.load(open(pools_path)) if os.path.isfile(pools_path) else {}
     # Only fully judged queries: a partially judged pool would bias recall/nDCG downward.
@@ -257,7 +260,7 @@ def main():
     judging = None
     if args.judge_missing:
         judging = judge_missing(args.eval_set, schema, queries, rankings, labels, args)
-        labels = store.load_labels(args.eval_set, 'llm')
+        labels = store.load_metric_labels(args.eval_set, args.labels)
         labels = {q['query_id']: labels[q['query_id']] for q in queries}
     companies = company_map(schema, {u for r in rankings.values() for u in r})
     per_query = metrics.per_query_metrics(rankings, labels, companies)
@@ -270,7 +273,8 @@ def main():
         'eval_set': args.eval_set, 'system': args.system,
         'created_at': datetime.now(timezone.utc).isoformat(),
         'n_queries': len(queries), 'n_labels': sum(len(labels[q['query_id']]) for q in queries),
-        'label_source': 'llm (human audit pending unless noted in docs)',
+        'label_source': 'llm (human audit pending unless noted in docs)' if args.labels == 'llm' else 'human_over_llm (user grades replace LLM grades where present)',
+        'label_mode': args.labels,
         'metrics': summary,
         'by_seniority': slice_means(per_query, queries, 'seniority'),
         'by_family': slice_means(per_query, queries, 'family'),
@@ -289,7 +293,7 @@ def main():
     }
     out_dir = os.path.join(store.set_dir(args.eval_set), 'results')
     os.makedirs(out_dir, exist_ok=True)
-    path = os.path.join(out_dir, f'{args.system}.json')
+    path = os.path.join(out_dir, f'{args.system}{suffix}.json')
     with open(path, 'w', encoding='utf-8') as f:
         json.dump(result, f, indent=2)
 

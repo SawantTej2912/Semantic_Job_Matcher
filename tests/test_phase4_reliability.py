@@ -239,6 +239,7 @@ def test_match_records_stage_timings_and_cloud_flag(monkeypatch, http):
     assert status == 200 and t.cloud_opt_in is True and t.request_id == r.headers["x-request-id"]
     assert set(t.stages) == {"extract", "parse", "profile", "embed", "search", "skill_gap"}
     assert t.stages["extract"] == 12
+    assert r.json()["request_id"] == r.headers["x-request-id"]  # Phase 5: the UI sends it back with feedback
 
 
 def test_untraced_paths_get_no_request_id(http):

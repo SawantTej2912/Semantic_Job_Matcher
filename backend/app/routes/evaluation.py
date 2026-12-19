@@ -42,11 +42,14 @@ class AuditLabel(BaseModel):
 
 
 @router.get("/audit/next")
-def audit_next(eval_set: str = "v1"):
-    """Next audit pair without the LLM grade, plus progress (done/total)."""
+def audit_next(eval_set: str = "v1", queue: str = "sample"):
+    """Next audit pair without the LLM grade, plus progress (done/total). queue=sample is the blind stratified audit;
+    queue=priority is the review queue (LLM grade 3 first, then product top-10, then grade 2)."""
     from services.evals import audit, pooling, store
+    if queue not in ("sample", "priority"):
+        raise HTTPException(status_code=400, detail="queue must be 'sample' or 'priority'")
     try:
-        item = audit.next_item(eval_set)
+        item = audit.next_priority_item(eval_set) if queue == "priority" else audit.next_item(eval_set)
         schema = store.snapshot_schema(eval_set)
     except ValueError as e:
         raise HTTPException(status_code=404, detail=str(e)) from e
@@ -75,6 +78,6 @@ def audit_label(body: AuditLabel):
 
 
 @router.get("/audit/agreement")
-def audit_agreement(eval_set: str = "v1"):
+def audit_agreement(eval_set: str = "v1", audit_only: bool = False):
     from services.evals import audit
-    return audit.agreement_for_set(eval_set) or {"n": 0}
+    return audit.agreement_for_set(eval_set, audit_only=audit_only) or {"n": 0}

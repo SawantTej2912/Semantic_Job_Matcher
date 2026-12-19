@@ -1,0 +1,178 @@
+{
+  "generated_at": "2026-12-19T21:07:37.557647+00:00",
+  "snapshot": "eval_v1",
+  "snapshot_created_at": "2026-12-16T21:23:26.815909+00:00",
+  "counts": {
+    "snapshot_searchable": 7275,
+    "live_searchable": 9667
+  },
+  "snapshot_gone": 1,
+  "snapshot_gone_share": 0.0001374570446735395,
+  "live_not_in_snapshot": 2393,
+  "live_not_in_snapshot_share": 0.24754318816592533,
+  "live_first_seen_after_snapshot": 30,
+  "live_first_seen_after_snapshot_share": 0.0031033412640943414,
+  "note_new_share": "live_not_in_snapshot_share includes postings the snapshot never held because it caps 250 postings per company; live_first_seen_after_snapshot_share counts only postings first seen after the snapshot was cut",
+  "company_shift": {
+    "jsd": 0.025493578370150122,
+    "top_n": 50,
+    "companies_snapshot": 122,
+    "companies_live": 122,
+    "largest_share_changes": [
+      {
+        "company": "openai",
+        "snapshot_share": 0.0344,
+        "live_share": 0.0769
+      },
+      {
+        "company": "anthropic",
+        "snapshot_share": 0.0344,
+        "live_share": 0.0675
+      },
+      {
+        "company": "stripe",
+        "snapshot_share": 0.0344,
+        "live_share": 0.0659
+      },
+      {
+        "company": "databricks",
+        "snapshot_share": 0.0344,
+        "live_share": 0.0604
+      },
+      {
+        "company": "veevasystems",
+        "snapshot_share": 0.0344,
+        "live_share": 0.0483
+      },
+      {
+        "company": "cloudflare",
+        "snapshot_share": 0.0344,
+        "live_share": 0.0425
+      },
+      {
+        "company": "coinbase",
+        "snapshot_share": 0.0309,
+        "live_share": 0.0233
+      },
+      {
+        "company": "datadog",
+        "snapshot_share": 0.0344,
+        "live_share": 0.027
+      },
+      {
+        "company": "zoox",
+        "snapshot_share": 0.0344,
+        "live_share": 0.0273
+      },
+      {
+        "company": "harvey",
+        "snapshot_share": 0.0275,
+        "live_share": 0.0207
+      }
+    ]
+  },
+  "skill_shift": {
+    "top_overlap": 15,
+    "top_n": 15,
+    "mean_abs_share_change": 0.0035,
+    "skills": [
+      {
+        "skill": "Python",
+        "snapshot_share": 0.2375,
+        "live_share": 0.2341
+      },
+      {
+        "skill": "Machine Learning",
+        "snapshot_share": 0.2224,
+        "live_share": 0.2252
+      },
+      {
+        "skill": "LLMs",
+        "snapshot_share": 0.1751,
+        "live_share": 0.1745
+      },
+      {
+        "skill": "AWS",
+        "snapshot_share": 0.1678,
+        "live_share": 0.1689
+      },
+      {
+        "skill": "SQL",
+        "snapshot_share": 0.1347,
+        "live_share": 0.1407
+      },
+      {
+        "skill": "Distributed Systems",
+        "snapshot_share": 0.1292,
+        "live_share": 0.1294
+      },
+      {
+        "skill": "Product Management",
+        "snapshot_share": 0.1288,
+        "live_share": 0.1292
+      },
+      {
+        "skill": "GCP",
+        "snapshot_share": 0.1218,
+        "live_share": 0.1268
+      },
+      {
+        "skill": "Azure",
+        "snapshot_share": 0.1098,
+        "live_share": 0.1171
+      },
+      {
+        "skill": "Statistics",
+        "snapshot_share": 0.101,
+        "live_share": 0.0944
+      },
+      {
+        "skill": "Project Management",
+        "snapshot_share": 0.0892,
+        "live_share": 0.0913
+      },
+      {
+        "skill": "Kubernetes",
+        "snapshot_share": 0.0998,
+        "live_share": 0.0906
+      },
+      {
+        "skill": "Java",
+        "snapshot_share": 0.0845,
+        "live_share": 0.0854
+      },
+      {
+        "skill": "Salesforce",
+        "snapshot_share": 0.0849,
+        "live_share": 0.0818
+      },
+      {
+        "skill": "Go",
+        "snapshot_share": 0.0844,
+        "live_share": 0.0804
+      }
+    ]
+  },
+  "median_posting_age_days": {
+    "snapshot_at_creation": 57.4,
+    "live_now": 64.2,
+    "share_with_source_posted_at": {
+      "snapshot": 1.0,
+      "live": 1.0
+    }
+  },
+  "recommendation": {
+    "rule": ">=25% of snapshot jobs gone OR >=30% of live jobs not in snapshot OR company JSD >=0.10",
+    "thresholds": {
+      "gone_share": 0.25,
+      "new_share": 0.3,
+      "company_jsd": 0.1
+    },
+    "triggered": {
+      "gone_share": false,
+      "new_share": false,
+      "company_jsd": false
+    },
+    "new_snapshot_recommended": false
+  }
+}

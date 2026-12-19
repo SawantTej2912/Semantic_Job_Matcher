@@ -69,6 +69,29 @@ def load_labels(eval_set: str, source: str = 'llm', labeler: Optional[str] = Non
     return out
 
 
+LABEL_MODES = ('llm', 'human_over_llm')
+
+
+def merge_human_over_llm(llm: Dict[str, Dict[str, int]], human: Dict[str, Dict[str, int]]) -> Dict[str, Dict[str, int]]:
+    """LLM labels with the user's human label replacing the LLM grade on the pairs the user graded (never adds pairs)."""
+    out = {q: dict(by) for q, by in llm.items()}
+    for q, by in human.items():
+        for u, g in by.items():
+            if u in out.get(q, {}):
+                out[q][u] = g
+    return out
+
+
+def load_metric_labels(eval_set: str, mode: str = 'llm', labeler: str = 'user') -> Dict[str, Dict[str, int]]:
+    """Labels used for metrics. Default 'llm' = the frozen v1 labels; 'human_over_llm' is an explicit opt-in."""
+    if mode not in LABEL_MODES:
+        raise ValueError(f"unknown label mode {mode!r}; known: {LABEL_MODES}")
+    llm = load_labels(eval_set, 'llm')
+    if mode == 'llm':
+        return llm
+    return merge_human_over_llm(llm, load_labels(eval_set, 'human', labeler))
+
+
 def export_queries(eval_set: str) -> int:
     path = os.path.join(set_dir(eval_set), 'queries.jsonl')
     rows = load_queries(eval_set)

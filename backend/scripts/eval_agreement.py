@@ -17,8 +17,10 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--eval-set', default='v1')
     ap.add_argument('--labeler', default=audit.LABELER)
+    ap.add_argument('--audit-only', action='store_true',
+                    help='only the frozen pairs of the original blind audit (backend/data/eval/<set>/audit_pairs.json)')
     args = ap.parse_args()
-    res = audit.agreement_for_set(args.eval_set, args.labeler)
+    res = audit.agreement_for_set(args.eval_set, args.labeler, audit_only=args.audit_only)
     if res is None:
         print("no human labels yet")
         return

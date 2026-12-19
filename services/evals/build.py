@@ -48,6 +48,9 @@ def cmd_generate(args):
 
 
 def cmd_judge(args):
+    if args.rubric != 'v1' and args.eval_set == 'v1':
+        raise SystemExit("eval set v1 is frozen on rubric v1; rubric v2 labels belong to a future label set (never mixed into v1). "
+                         "Use backend/scripts/rubric_calibration.py to compare rubrics on the audited pairs.")
     schema = store.snapshot_schema(args.eval_set)
     queries = store.load_queries(args.eval_set)
     if args.limit_queries:
@@ -69,7 +72,7 @@ def cmd_judge(args):
     stats = judge.run_judging(
         queries, pools, fetch_jobs=lambda uids: pooling.fetch_jobs(uids, schema), judged=judged,
         add_labels=lambda qid, labels: store.add_labels(args.eval_set, qid, labels), sleep=args.sleep,
-        retries=args.retries, backoff=args.backoff, log=lambda m: print(m, flush=True))
+        retries=args.retries, backoff=args.backoff, log=lambda m: print(m, flush=True), rubric=args.rubric)
     stats['wall_s'] = round(time.time() - t0)
     print(json.dumps(stats))
 
@@ -102,6 +105,8 @@ def main():
             sp.add_argument('--retries', type=int, default=8)
             sp.add_argument('--backoff', type=float, default=20.0)
             sp.add_argument('--refresh-pools', action='store_true')
+            sp.add_argument('--rubric', default='v1', choices=sorted(judge.RUBRICS),
+                            help='grading rubric in the judge prompt (default v1; v2 = stricter grade 3, not for eval set v1)')
     args = ap.parse_args()
     if args.cmd == 'export':
         print(f"exported {store.export_queries(args.eval_set)} queries, {store.export_labels(args.eval_set)} labels")

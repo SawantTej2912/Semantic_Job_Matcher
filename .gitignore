@@ -113,3 +113,6 @@ temp/
 keys
 keys.txt
 *.keys
+
+# Re-ingestion logs (scripts/reingest.sh)
+logs/

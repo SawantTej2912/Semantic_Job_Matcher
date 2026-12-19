@@ -131,9 +131,10 @@ class BackendAPI:
         except Exception:
             return None
 
-    def get_audit_next(self, eval_set: str = "v1") -> Optional[Dict]:
+    def get_audit_next(self, eval_set: str = "v1", queue: str = "sample") -> Optional[Dict]:
         try:
-            r = requests.get(f"{self.base_url}/api/evaluation/audit/next", params={"eval_set": eval_set}, timeout=30)
+            r = requests.get(f"{self.base_url}/api/evaluation/audit/next",
+                             params={"eval_set": eval_set, "queue": queue}, timeout=30)
             return r.json() if r.status_code == 200 else None
         except Exception:
             return None
@@ -152,3 +153,37 @@ class BackendAPI:
             return r.json() if r.status_code == 200 else None
         except Exception:
             return None
+
+    # ---- match feedback (Phase 5) -------------------------------------------------------------
+
+    def submit_feedback(self, resume_id: str, job_uid: str, rating: int, reason: Optional[str] = None,
+                        note: Optional[str] = None, request_id: Optional[str] = None) -> bool:
+        body = {"resume_id": resume_id, "job_uid": job_uid, "rating": rating, "reason": reason,
+                "note": note or None, "request_id": request_id}
+        try:
+            r = requests.post(f"{self.base_url}/api/feedback", json=body, timeout=30)
+            return r.status_code == 200
+        except Exception:
+            return False
+
+    def get_feedback_summary(self, days: int = 30) -> Optional[Dict]:
+        try:
+            r = requests.get(f"{self.base_url}/api/feedback/summary", params={"days": days}, timeout=30)
+            return r.json() if r.status_code == 200 else None
+        except Exception:
+            return None
+
+    def get_feedback_queue(self, limit: int = 50) -> Optional[Dict]:
+        try:
+            r = requests.get(f"{self.base_url}/api/feedback/queue", params={"limit": limit}, timeout=30)
+            return r.json() if r.status_code == 200 else None
+        except Exception:
+            return None
+
+    def review_feedback(self, feedback_id: int, decision: str) -> bool:
+        try:
+            r = requests.post(f"{self.base_url}/api/feedback/{feedback_id}/review", json={"decision": decision},
+                              timeout=30)
+            return r.status_code == 200
+        except Exception:
+            return False
