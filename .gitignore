@@ -116,3 +116,6 @@ keys.txt
 
 # Re-ingestion logs (scripts/reingest.sh)
 logs/
+
+# Local resumes used for manual testing (personal data, never commit)
+sample_resumes/
