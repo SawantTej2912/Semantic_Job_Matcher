@@ -23,6 +23,7 @@ Note: Ollama's default context is 4096 tokens; long resumes can be truncated by 
 | `skill_gap` | ollama | yes | yes |
 | `eval_generate` | groq, gemini, ollama | no | no |
 | `eval_judge` | gemini, groq | yes | no |
+| `eval_skill_gap` | groq | yes | no (SYNTHETIC personas only; generation eval) |
 
 Override a chain with `LLM_ROUTE_<TASK>` (comma list), e.g. `LLM_ROUTE_EVAL_GENERATE=groq,ollama`.
 Fallback to the next provider happens on 429 (after trying every Gemini key), 5xx, timeout/connection error,

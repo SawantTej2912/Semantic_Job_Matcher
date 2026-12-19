@@ -12,6 +12,9 @@ TASKS: Dict[str, dict] = {
     "resume_profile": {"chain": ["ollama"], "json": True, "contains_resume_data": True},
     "skill_gap": {"chain": ["ollama"], "json": True, "contains_resume_data": True},
     "eval_generate": {"chain": ["groq", "gemini", "ollama"], "json": False, "contains_resume_data": False},
+    # Generation eval on SYNTHETIC personas only (never route real resume text here): lets the eval compare the
+    # skill-gap prompt on Groq without loosening the PII guard of the product task `skill_gap`.
+    "eval_skill_gap": {"chain": ["groq"], "json": True, "contains_resume_data": False},
     # Judge should differ from the generator where possible.
     "eval_judge": {"chain": ["gemini", "groq"], "json": True, "contains_resume_data": False},
 }

@@ -22,13 +22,32 @@ PDF -> extract text (first 3 pages) -> rules parse (v1) -> redact -> delimited L
    - titles, orgs, project names and dates kept only if found (normalized substring, or >= 0.8 token overlap), else set
      to null; entries survive if any field or bullet is grounded; bullets need >= 50% of their content words in the text;
    - redaction placeholders echoed by the model are stripped.
-   Skill gap: missing skills must appear in the job text, matching skills in the resume text.
+   Skill gap v1: missing skills must appear in the job text, matching skills in the resume text. v2 (below) is stricter.
    Dropped values are only logged at DEBUG.
 6. **Merge**: rules skills + grounded LLM skills (`source='llm'`); LLM experience, projects, key strengths; LLM summary
    only when the resume has no summary section (max 3 sentences). `to_profile` fills `job_titles` from grounded
    experience titles. If the LLM fails or Ollama is down, the rules document is used (`profile_source = 'rules'`).
 7. **Embed**: unchanged (`render_for_embedding`; the contact block is never embedded; the LLM profile template is used
    only with `RESUME_EMBED_LLM_PROFILE=true`; see "Embedding input" below).
+
+## Cited skill gap (prompt v2, `services/resume/skill_gap.py`, `services/resume/citations.py`)
+`SKILL_GAP_PROMPT=v1|v2` (see `skill_gap.DEFAULT_VERSION`, and `update.md` for the decision). One combined local call for the top-3 jobs. v2 gives the model the
+redacted resume text (injection lines dropped, PII placeholders, at most 4,000 chars) and each job's title/company/skills/first 1,400 chars of the description, all
+delimited as untrusted data, and asks for JSON per job:
+`matching_skills [{skill, resume_quote, job_quote}]`, `missing_skills [{skill, job_quote}]`, `explanation [{sentence, citations [{source: resume|job, quote}]}]` (<= 3 sentences)
+and `fit_summary` (one sentence with >= 1 citation); the system message says "not enough evidence" beats guessing.
+Verification is deterministic (no LLM):
+- a quote is valid if, after lower-casing, whitespace collapsing and unifying quote/dash characters, it occurs in the text the model was given (the neutralized, redacted resume
+  text, or that job's block), starts on a word boundary, has 4+ characters, <= 25 words and no `[NAME]`-style placeholder; explanation citations need a valid `source`;
+- a matching skill is kept only if both its quotes are valid and the skill (or its canonical/alias form) occurs in the resume text and in the job text; a missing skill only if its
+  job quote is valid, it occurs in the job text and NOT in the resume text; sentences are kept if >= 1 citation survives (invalid ones are removed), at most 3; fit summary is cut to one sentence;
+  placeholders are stripped from every output field; caps: 8 matching, 3 missing;
+- the API keeps `matching_skills` / `missing_skills` as plain name lists and adds `matching_details`, `missing_details`, `explanation`, `fit_summary` to `skill_gap`
+  (`recommendations` is empty in v2). The UI shows each skill with a "why?" (resume quote and job quote) and the cited explanation.
+- trace stats (numbers only): `gap_prompt`, `gap_citations` (`citations_total/valid`, `claims_total/kept`, `skills_total`, `skills_dropped` by reason: `no_valid_quote`, `not_in_resume`,
+  `not_in_job`, `in_resume`, `duplicate`, `over_limit`), `gap_schema_valid`, `gap_prompt_tokens`, `gap_injection_lines_removed`.
+If the call fails or the JSON does not match the schema, the deterministic skill comparison is returned (as before). Ollama's context is 4,096 tokens here, so prompt + answer
+must stay below that (measured prompt ~2,100 tokens, answer ~800-1,700).
 
 ## What is stored where
 - `resumes` (Postgres): extracted text, parsed `document` (parser v2 fields included) and `contact`; removed by

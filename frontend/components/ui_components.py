@@ -1,6 +1,8 @@
 """
 Reusable UI components for the frontend.
 """
+import html
+
 import streamlit as st
 
 
@@ -102,6 +104,50 @@ def render_skill_tags(skills: list, tag_type: str = "default") -> str:
     return f'<div style="margin: 10px 0;">{tags_html}</div>'
 
 
+def _esc(text) -> str:
+    return html.escape(str(text or ''), quote=True)
+
+
+def _why(label: str, quotes: list) -> str:
+    """<details> block (Streamlit has no nested expanders): the skill plus the verbatim quotes behind it."""
+    body = ''.join(f'<div style="color:#9ca3af;margin:4px 0;"><b>{_esc(src)}:</b> &ldquo;{_esc(q)}&rdquo;</div>'
+                   for src, q in quotes)
+    return (f'<details style="margin:6px 0;"><summary style="cursor:pointer;color:#e5e7eb;">{_esc(label)}'
+            f' <span style="color:#a78bfa;">why?</span></summary>{body}</details>')
+
+
+def _cites(citations: list) -> str:
+    return ' | '.join(f"{c['source']}: \u201c{c['quote']}\u201d" for c in citations)
+
+
+def _render_cited_gap(skill_gap: dict) -> None:
+    """Cited skill gap (prompt v2): every item shows the exact words it rests on."""
+    summary = skill_gap.get('fit_summary')
+    if summary:
+        st.markdown(f"**{summary['sentence']}**")
+        st.caption(_cites(summary['citations']))
+    st.markdown("### ✅ Your Strengths")
+    matching = skill_gap.get('matching_details', [])
+    if matching:
+        st.markdown(''.join(_why(m['skill'], [('resume', m['resume_quote']), ('job', m['job_quote'])]) for m in matching),
+                    unsafe_allow_html=True)
+    else:
+        st.info("No verified skill matches")
+    st.markdown("### 📚 Skills to Learn")
+    missing = skill_gap.get('missing_details', [])
+    if missing:
+        st.markdown(''.join(_why(m['skill'], [('job', m['job_quote'])]) for m in missing), unsafe_allow_html=True)
+    else:
+        st.success("No verified missing skills")
+    explanation = skill_gap.get('explanation', [])
+    if explanation:
+        st.markdown("### 💬 Explanation")
+        for e in explanation:
+            st.markdown(f"- {e['sentence']}")
+            st.caption(_cites(e['citations']))
+    st.caption("Every quote was checked to appear word for word in your resume or the job posting.")
+
+
 def render_job_card(job: dict, index: int) -> None:
     """
     Render a beautiful job card with glassmorphism effect.
@@ -144,30 +190,33 @@ def render_job_card(job: dict, index: int) -> None:
     # Skill gap analysis
     if skill_gap:
         with st.expander("🎯 Skill Gap Analysis", expanded=False):
-            col1, col2 = st.columns(2)
+            if skill_gap.get('matching_details') or skill_gap.get('missing_details') or skill_gap.get('explanation'):
+                _render_cited_gap(skill_gap)
+            else:
+                col1, col2 = st.columns(2)
             
-            with col1:
-                st.markdown("### ✅ Your Strengths")
-                matching = skill_gap.get('matching_skills', [])
-                if matching:
-                    st.markdown(render_skill_tags(matching[:8], "matching"), unsafe_allow_html=True)
-                else:
-                    st.info("No direct skill matches found")
+                with col1:
+                    st.markdown("### ✅ Your Strengths")
+                    matching = skill_gap.get('matching_skills', [])
+                    if matching:
+                        st.markdown(render_skill_tags(matching[:8], "matching"), unsafe_allow_html=True)
+                    else:
+                        st.info("No direct skill matches found")
             
-            with col2:
-                st.markdown("### 📚 Skills to Learn")
-                missing = skill_gap.get('missing_skills', [])
-                if missing:
-                    st.markdown(render_skill_tags(missing, "missing"), unsafe_allow_html=True)
-                else:
-                    st.success("You have all required skills!")
+                with col2:
+                    st.markdown("### 📚 Skills to Learn")
+                    missing = skill_gap.get('missing_skills', [])
+                    if missing:
+                        st.markdown(render_skill_tags(missing, "missing"), unsafe_allow_html=True)
+                    else:
+                        st.success("You have all required skills!")
             
-            # Recommendations
-            recommendations = skill_gap.get('recommendations', [])
-            if recommendations:
-                st.markdown("### 💡 Recommendations")
-                for rec in recommendations:
-                    st.markdown(f"- {rec}")
+                # Recommendations
+                recommendations = skill_gap.get('recommendations', [])
+                if recommendations:
+                    st.markdown("### 💡 Recommendations")
+                    for rec in recommendations:
+                        st.markdown(f"- {rec}")
     
     # Job link
     if job.get('url'):
@@ -291,6 +340,10 @@ def render_parsing_details(result: dict) -> None:
         if gg:
             st.write(f"**Skill-gap skills kept:** missing {gg.get('missing_kept', 0)}/{gg.get('missing_total', 0)}"
                      f", matching {gg.get('matching_kept', 0)}/{gg.get('matching_total', 0)}")
+        gc = stats.get('gap_citations') or {}
+        if gc:
+            st.write(f"**Skill-gap citations valid:** {gc.get('citations_valid', 0)}/{gc.get('citations_total', 0)}"
+                     f"; claims kept {gc.get('claims_kept', 0)}/{gc.get('claims_total', 0)}")
         r = {k: v for k, v in (stats.get('redaction') or {}).items() if v}
         if stats.get('redaction') is not None and stats.get('profile_source') == 'llm':
             st.write("**Redacted before the local LLM:** "

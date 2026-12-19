@@ -134,3 +134,72 @@ class ResumeExtractOut(BaseModel):
     @classmethod
     def _s(cls, v):
         return _flat(v)
+
+
+# ---- skill gap v2: cited output (machine-verified by services/resume/citations.py) -------------------------------
+
+class _CitedBase(BaseModel):
+    model_config = {"extra": "ignore"}
+
+
+def _quote(v) -> str:
+    return _flat(v).strip()
+
+
+class MatchingSkillOut(_CitedBase):
+    skill: str
+    resume_quote: str = ""
+    job_quote: str = ""
+
+    _q = field_validator("skill", "resume_quote", "job_quote", mode="before")(lambda cls, v: _quote(v))
+
+
+class MissingSkillOut(_CitedBase):
+    skill: str
+    job_quote: str = ""
+
+    _q = field_validator("skill", "job_quote", mode="before")(lambda cls, v: _quote(v))
+
+
+class CitationOut(_CitedBase):
+    source: str = ""
+    quote: str = ""
+
+    _q = field_validator("source", "quote", mode="before")(lambda cls, v: _quote(v))
+
+
+class CitedSentenceOut(_CitedBase):
+    sentence: str = ""
+    citations: List[CitationOut] = Field(default_factory=list)
+
+    _q = field_validator("sentence", mode="before")(lambda cls, v: _quote(v))
+
+    @field_validator("citations", mode="before")
+    @classmethod
+    def _c(cls, v):
+        if v is None:
+            return []
+        return v if isinstance(v, list) else [v]
+
+
+class JobGapV2Out(_CitedBase):
+    """One job's cited analysis. Strings where objects are required (e.g. matching_skills: ["Python"]) are schema-invalid."""
+    job_id: str
+    matching_skills: List[MatchingSkillOut] = Field(default_factory=list)
+    missing_skills: List[MissingSkillOut] = Field(default_factory=list)
+    explanation: List[CitedSentenceOut] = Field(default_factory=list)
+    fit_summary: Optional[CitedSentenceOut] = None
+
+    @field_validator("job_id", mode="before")
+    @classmethod
+    def _id(cls, v):
+        return str(v)
+
+    @field_validator("matching_skills", "missing_skills", "explanation", mode="before")
+    @classmethod
+    def _lists(cls, v):
+        return [] if v is None else v
+
+
+class SkillGapV2Out(BaseModel):
+    analyses: List[JobGapV2Out]
