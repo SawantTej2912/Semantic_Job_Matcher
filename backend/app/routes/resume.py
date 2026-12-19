@@ -201,7 +201,7 @@ async def match_resume_to_jobs(
     
     This endpoint:
     1. Extracts text from the PDF
-    2. Uses Gemini to create a professional profile (with retry + backoff)
+    2. Parses it (rules) and enriches the profile with the local LLM (see docs/guides/resume-pipeline.md)
     3. Generates a 768-dim embedding (with retry + backoff)
     4. Finds similar jobs using cosine similarity
     5. Analyzes skill gaps for top matches (with throttling)
