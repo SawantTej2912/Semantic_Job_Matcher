@@ -20,6 +20,10 @@ from components.ui_components import (
 from utils.styles import CUSTOM_CSS
 from utils.api_client import BackendAPI
 
+CLOUD_NOTICE = ("Your name, email, phone and links are removed first, but the rest of your resume "
+                "(employers, schools, projects) is sent to Google (Gemini). "
+                "That data is subject to the provider's terms.")
+
 
 # Page Configuration
 st.set_page_config(
@@ -262,12 +266,16 @@ def main():
             file_size = len(uploaded_file.getvalue()) / 1024  # KB
             st.success(f"✅ File uploaded: **{uploaded_file.name}** ({file_size:.1f} KB)")
             
+            # Per-upload opt-in: unchecked by default, never remembered between uploads
+            use_cloud = st.checkbox("Use cloud model (faster)", value=False, key="use_cloud_upload")
+            st.caption(CLOUD_NOTICE)
+
             # Analyze button
             if st.button("🚀 Analyze Resume & Find Matches", type="primary", use_container_width=True):
                 # Show loading state with status
                 with st.status("🤖 AI is analyzing your resume...", expanded=True) as status:
                     st.write("📄 Extracting text from PDF...")
-                    st.write("🧠 Creating professional profile with the local LLM...")
+                    st.write("🧠 Creating professional profile with the " + ("cloud" if use_cloud else "local") + " LLM...")
                     st.write("🔄 Rotating through API keys for optimal performance...")
                     st.write("🎯 Generating 768-dimensional semantic embedding...")
                     st.write("🔍 Searching for matching job opportunities...")
@@ -280,7 +288,8 @@ def main():
                         pdf_file=uploaded_file,
                         limit=num_matches,
                         min_similarity=min_similarity,
-                        include_skill_gap=include_skill_gap
+                        include_skill_gap=include_skill_gap,
+                        use_cloud=use_cloud
                     )
                     
                     if result:

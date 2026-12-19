@@ -57,8 +57,16 @@ must stay below that (measured prompt ~2,100 tokens, answer ~800-1,700).
   The same counts are returned as `parse_stats` by `/api/resume/match` and shown under "Parsing details".
 - `llm_calls`: task/provider/status/latency/tokens, never prompt or response text. Resume tasks are never cached.
 
+## Cloud mode (per-upload opt-in, default off)
+Added after the cloud eval (`docs/guides/evaluation.md`, "Cloud resume mode eval"). `use_cloud=true` on `/api/resume/match`, `/analyze` and `/skill-gap/{job_id}` (UI: "Use cloud model (faster)",
+unchecked for every upload) sends the **redacted** skill-gap prompt to Gemini (`gemini-3.1-flash-lite`) for that request only, falling back to Ollama (`skill_gap` `cloud_chain`: `gemini, ollama`).
+It uses prompt **v1** (`SKILL_GAP_PROMPT_CLOUD`, default `v1`): v1@gemini qualified, v2@gemini failed the injection criterion. Profile extraction stays local even when the box is ticked (Gemini missed the
+pre-registered skill keep-rate criterion). What the cloud receives with v1: the redacted skills list and summary of the parsed profile plus the first 300 characters of three job postings, never the contact
+values (email, phone, links, name, address are placeholders or absent). Redaction, the injection-line filter, grounding and citation verification are unchanged. Nothing is cached; traces record
+`cloud_opt_in` and the provider that answered (`llm_provider`, `gap_provider`, numbers/names only) and "Parsing details" shows it. `LLM_ALLOW_CLOUD_RESUME_DATA` stays false.
+
 ## PII guard
-Resume tasks are routed to Ollama only. Cloud providers are skipped for them (`pii_guard`) unless
+Resume tasks are routed to Ollama only, unless a call passes the per-upload opt-in above. Cloud providers are skipped for them (`pii_guard`) unless
 `LLM_ALLOW_CLOUD_RESUME_DATA=true` (default false). Redaction is applied regardless, so the flag would only ever
 release redacted text; redaction is best effort (e.g. employer and school names are not redacted).
 

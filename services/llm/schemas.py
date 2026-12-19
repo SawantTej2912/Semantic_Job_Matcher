@@ -65,8 +65,19 @@ class JobGapOut(BaseModel):
         return _as_list(v)
 
 
+def _drop_blank_items(v):
+    """Some models (observed: gpt-oss-20b on Groq in JSON mode) put stray empty strings between the objects of a
+    list, e.g. {"analyses": [{...}, "", {...}]}. Blank/None items carry no content, so they are removed before validation;
+    a non-blank string where an object is required stays schema-invalid."""
+    if isinstance(v, list):
+        return [x for x in v if not (x is None or (isinstance(x, str) and not x.strip()))]
+    return v
+
+
 class SkillGapOut(BaseModel):
     analyses: List[JobGapOut] = Field(default_factory=list)
+
+    _blank = field_validator("analyses", mode="before")(lambda cls, v: _drop_blank_items(v))
 
 
 def _opt_text(v):
@@ -203,3 +214,5 @@ class JobGapV2Out(_CitedBase):
 
 class SkillGapV2Out(BaseModel):
     analyses: List[JobGapV2Out]
+
+    _blank = field_validator("analyses", mode="before")(lambda cls, v: _drop_blank_items(v))

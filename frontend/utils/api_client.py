@@ -39,7 +39,8 @@ class BackendAPI:
         pdf_file,
         limit: int = 5,
         min_similarity: float = 0.3,
-        include_skill_gap: bool = True
+        include_skill_gap: bool = True,
+        use_cloud: bool = False
     ) -> Optional[Dict]:
         """
         Upload resume and get job matches.
@@ -49,6 +50,7 @@ class BackendAPI:
             limit: Maximum number of matches to return
             min_similarity: Minimum similarity threshold
             include_skill_gap: Whether to include skill gap analysis
+            use_cloud: Per-upload opt-in: send the redacted resume text to the cloud model
             
         Returns:
             Dictionary with profile and matches, or None if error
@@ -63,7 +65,8 @@ class BackendAPI:
             params = {
                 'limit': limit,
                 'min_similarity': min_similarity,
-                'include_skill_gap': include_skill_gap
+                'include_skill_gap': include_skill_gap,
+                'use_cloud': use_cloud
             }
             
             # Make request

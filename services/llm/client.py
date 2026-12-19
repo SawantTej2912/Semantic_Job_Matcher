@@ -27,7 +27,7 @@ PROVIDERS = {
     },
     "gemini": {
         "base_url": lambda: "https://generativelanguage.googleapis.com/v1beta/openai",
-        "model_env": "GEMINI_MODEL", "default_model": "gemini-3.5-flash-lite",
+        "model_env": "GEMINI_MODEL", "default_model": "gemini-3.1-flash-lite",
         "timeout_env": "GEMINI_TIMEOUT", "default_timeout": 60.0,
     },
     "ollama": {
@@ -98,9 +98,9 @@ def _timeout(provider: str) -> float:
         return cfg["default_timeout"]
 
 
-def is_available(task: str) -> bool:
+def is_available(task: str, allow_cloud_resume_data: bool = False) -> bool:
     """True when at least one provider in the (guarded) chain is configured. Does not probe the network."""
-    usable, _ = routing.resolve_chain(task)
+    usable, _ = routing.resolve_chain(task, allow_cloud_resume_data)
     return any(_keys(p) for p in usable)
 
 
@@ -200,7 +200,10 @@ def _cache_key(provider, model, messages, max_tokens, temperature, want_json, sc
 
 
 def complete(task: str, messages: Optional[List[Dict[str, str]]] = None, prompt: Optional[str] = None,
-             schema=None, max_tokens: int = 1500, temperature: float = 0.3) -> LLMResult:
+             schema=None, max_tokens: int = 1500, temperature: float = 0.3,
+             allow_cloud_resume_data: bool = False) -> LLMResult:
+    """allow_cloud_resume_data: explicit per-call opt-in that lets a resume task use its cloud chain (see routing);
+    the env flag LLM_ALLOW_CLOUD_RESUME_DATA is not touched. Callers pass it only for an upload whose user ticked the box."""
     cfg = routing.task_config(task)
     if messages is None:
         if prompt is None:
@@ -208,7 +211,7 @@ def complete(task: str, messages: Optional[List[Dict[str, str]]] = None, prompt:
         messages = [{"role": "user", "content": prompt}]
     want_json = bool(cfg["json"] or schema is not None)
 
-    usable, skipped = routing.resolve_chain(task)
+    usable, skipped = routing.resolve_chain(task, allow_cloud_resume_data)
     reasons: List[Tuple[str, str]] = list(skipped)
     for provider, reason in skipped:
         store.log_call(task, provider, None, "skipped", error_kind=reason)

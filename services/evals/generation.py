@@ -118,7 +118,7 @@ def record_from_run(run: GapRun, query_id: str, jobs: List[dict], resume_text: s
     resume_q = QuoteSource(resume_text)
     job_q = {j['id']: QuoteSource(full_job_text(j)) for j in jobs}
     rec = {'query_id': query_id, 'version': run.version, 'ok': run.ok, 'error': run.error,
-           'schema_valid': run.schema_valid, 'latency_ms': run.latency_ms, 'provider': run.provider, 'model': run.model,
+           'error_type': run.error_type, 'schema_valid': run.schema_valid, 'latency_ms': run.latency_ms, 'provider': run.provider, 'model': run.model,
            'prompt_tokens': run.prompt_tokens, 'completion_tokens': run.completion_tokens, 'counts': run.counts,
            'job_ids': [j['id'] for j in jobs], 'jobs': {}}
     for j in jobs:

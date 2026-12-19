@@ -345,8 +345,14 @@ def render_parsing_details(result: dict) -> None:
             st.write(f"**Skill-gap citations valid:** {gc.get('citations_valid', 0)}/{gc.get('citations_total', 0)}"
                      f"; claims kept {gc.get('claims_kept', 0)}/{gc.get('claims_total', 0)}")
         r = {k: v for k, v in (stats.get('redaction') or {}).items() if v}
+        providers = sorted({p for p in (stats.get('llm_provider'), stats.get('gap_provider')) if p})
+        cloud = bool(set(providers) & {'gemini', 'groq'})
+        if stats.get('cloud_opt_in') or providers:
+            st.write(f"**Model used:** {', '.join(providers) or 'none (rules only)'}"
+                     + (" (cloud, opted in for this upload)" if stats.get('cloud_opt_in') else " (local)"
+                        if not cloud else " (cloud)"))
         if stats.get('redaction') is not None and stats.get('profile_source') == 'llm':
-            st.write("**Redacted before the local LLM:** "
+            st.write(f"**Redacted before the {'cloud' if cloud else 'local'} LLM:** "
                      + (", ".join(f"{v} {k}" for k, v in r.items()) or "nothing found"))
         share = float(stats.get('share_embedded', 1.0))
         st.write(f"**Share of resume seen by the embedding model:** {share * 100:.0f}%")

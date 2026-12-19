@@ -101,9 +101,11 @@ Full Resume:
 """
 
 
-def _gap_stats(run, stats: Dict, injection_removed: int) -> None:
+def _gap_stats(run, stats: Dict, injection_removed: int, use_cloud: bool = False) -> None:
     """Numbers only: counts go to the trace, never text."""
     stats['gap_prompt'] = run.version
+    stats['gap_provider'] = run.provider  # the provider that actually answered (as logged in llm_calls)
+    stats['cloud_opt_in'] = bool(use_cloud)
     stats['gap_redaction'] = run.redaction
     stats['gap_schema_valid'] = run.schema_valid
     if run.version == 'v2':
@@ -118,7 +120,7 @@ def _gap_stats(run, stats: Dict, injection_removed: int) -> None:
 
 
 def analyze_skill_gap_combined(resume_profile: Dict, jobs: List[Dict], contact=None, resume_text: str = None,
-                               stats: Dict = None) -> Dict[str, Dict]:
+                               stats: Dict = None, use_cloud: bool = False) -> Dict[str, Dict]:
     """
     OPTIMIZATION: Analyze skill gaps for multiple jobs in a SINGLE prompt (services/resume/skill_gap.py).
 
@@ -130,25 +132,26 @@ def analyze_skill_gap_combined(resume_profile: Dict, jobs: List[Dict], contact=N
         RateLimitExhaustedError: If all keys are exhausted
     """
     resume_skills = resume_profile.get('skills', [])
-    if not jobs or not llm.is_available("skill_gap"):
+    if not jobs or not llm.is_available("skill_gap", allow_cloud_resume_data=use_cloud):
         return {}
 
     try:
-        version = skill_gap.prompt_version()
+        # use_cloud = the user ticked "Use cloud model" for this upload: cloud chain + the prompt that qualified in the eval
+        version = skill_gap.cloud_prompt_version() if use_cloud else skill_gap.prompt_version()
         injection_removed = 0
         if version == 'v2':
             source_text = resume_text or f"Skills: {', '.join(resume_skills)}\n{resume_profile.get('summary', '')}"
             cleaned, injection_removed = drop_injection_lines(source_text)
             redacted, redaction = redact(cleaned, contact)
-            run = skill_gap.run_v2(redacted, jobs, llm.complete, redaction=redaction)
+            run = skill_gap.run_v2(redacted, jobs, llm.complete, redaction=redaction, allow_cloud=use_cloud)
         else:
-            run = skill_gap.run_v1(resume_profile, resume_text, jobs, contact, llm.complete)
+            run = skill_gap.run_v1(resume_profile, resume_text, jobs, contact, llm.complete, allow_cloud=use_cloud)
         logger.info("Skill gap %s via %s/%s in %d ms (ok=%s error=%s)", run.version, run.provider, run.model,
                     run.latency_ms, run.ok, run.error)
         if not run.ok:
             raise RuntimeError(f"skill gap {run.error}")
         if stats is not None:
-            _gap_stats(run, stats, injection_removed)
+            _gap_stats(run, stats, injection_removed, use_cloud)
         return run.final
 
     except RateLimitExhaustedError:
@@ -173,12 +176,14 @@ def analyze_skill_gap_combined(resume_profile: Dict, jobs: List[Dict], contact=N
         return result
 
 
-def process_resume(pdf_bytes: bytes) -> Dict[str, any]:
+def process_resume(pdf_bytes: bytes, use_cloud: bool = False) -> Dict[str, any]:
     """
     Resume pipeline: extract -> rules parse -> redact -> delimited LLM extraction -> grounding -> merge -> embed,
     plus persistence (see docs/guides/resume-pipeline.md).
 
     Profile: built from the merged document; falls back to rules-only when the LLM is unavailable. The contact block is never embedded.
+
+    use_cloud: per-upload opt-in to send the REDACTED text to the cloud provider for profile extraction (default off).
 
     Returns text, profile, embedding, doc, resume_id (None if persistence failed), stats and timings_ms.
     """
@@ -198,8 +203,8 @@ def process_resume(pdf_bytes: bytes) -> Dict[str, any]:
 
     t = time.time()
     llm_stats = {}
-    if llm.is_available("resume_profile"):
-        doc, llm_stats = resume_extract.enrich(doc, resume_text)
+    if llm.is_available("resume_profile", allow_cloud_resume_data=use_cloud):
+        doc, llm_stats = resume_extract.enrich(doc, resume_text, allow_cloud=use_cloud)
     profile_source = llm_stats.get("profile_source", "rules")
     profile = resume_parser.to_profile(doc)
     skills_source = "llm+lexicon" if any(sk.source == "llm" for sk in doc.skills) else "lexicon"
@@ -232,6 +237,7 @@ def process_resume(pdf_bytes: bytes) -> Dict[str, any]:
         "parser_version": doc.parser_version,
         "experience_entries": len(doc.experience),
         "projects": len(doc.projects),
+        "cloud_opt_in": bool(use_cloud),
     }
     for key in ("redaction", "grounding", "injection_lines_removed", "llm_provider", "llm_latency_ms", "llm_error"):
         if key in llm_stats:
@@ -261,7 +267,7 @@ def process_resume(pdf_bytes: bytes) -> Dict[str, any]:
 
 
 def analyze_skill_gap(resume_profile: Dict, job: Dict, contact=None, resume_text: str = None,
-                      stats: Dict = None) -> Dict[str, any]:
+                      stats: Dict = None, use_cloud: bool = False) -> Dict[str, any]:
     """
     Backward compatibility wrapper for analyze_skill_gap_combined.
     Analyzes skill gap for a single job.
@@ -274,7 +280,8 @@ def analyze_skill_gap(resume_profile: Dict, job: Dict, contact=None, resume_text
         Dictionary with skill gap analysis
     """
     # Call combined function with single job
-    result = analyze_skill_gap_combined(resume_profile, [job], contact=contact, resume_text=resume_text, stats=stats)
+    result = analyze_skill_gap_combined(resume_profile, [job], contact=contact, resume_text=resume_text, stats=stats,
+                                        use_cloud=use_cloud)
     
     # Return the analysis for this job
     job_id = job.get('id', '')
