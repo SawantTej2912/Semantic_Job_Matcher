@@ -4,7 +4,7 @@
 > Last updated: 2026-12-19 (Phase 6 polish)
 
 ## 1. Where we are right now
-- **Status (2026-12-19): Phases 0-6 complete (Phase 6 polish on `phase-6-polish`, pending user review). Holdout graded: rubric v2 +0.031 QWK on 50 blind pairs (< 0.05) → keep v1 labels. Open items: more human labels / a second grader, optional cloud profile with a mitigation for the injection failure.**
+- **Status (2026-12-19): Phases 0-6 complete and merged into `main`; project wrapped up, see `PROJECT_DOCUMENTATION.md`. Holdout graded: rubric v2 +0.031 QWK on 50 blind pairs (< 0.05) → keep v1 labels. Open items: more human labels / a second grader, optional cloud profile with a mitigation for the injection failure.**
 - **Measured (2026-12-14):** 55 boards → 12,157 fetched, 12,117 kept, 9,634 searchable after dedup (20.5% dups;
   Lever 37.5%); full fetch ≈200–330 s; re-fetch: 12,107 unchanged / 3 new / 5 updated / 1 closed.
   Embedding bge-base: Docker CPU ≈1.8 jobs/s, host MPS ≈4.3 jobs/s. Warm search 140–330 ms.
@@ -370,6 +370,7 @@ for LLM-generated labels; scheduled re-ingestion and a new frozen snapshot (`eva
 ## 10. Progress log
 | Date | What was done | Next |
 |------|---------------|------|
+| 2026-12-19 | Wrap-up (`project-docs`): `PROJECT_DOCUMENTATION.md` (single end-to-end reference), human labels exported to `labels_human.jsonl` (207; `build export`/`import` handle them), stale tab names/test count fixed in README/demo/architecture; 259 tests. UI polish and the model-addressed-line mitigation merged earlier the same day | None scheduled; backlog in PROJECT_DOCUMENTATION.md §16 |
 | 2026-12-19 | Phase 6 (`phase-6-polish`): README rewrite (numbers traced to result files), `docs/architecture.md`, `docs/demo.md`, synthetic demo PDF + generator, `scripts/demo_smoke.sh` (run against the Docker backend on 8010: 10 matches, 7 companies, max 2 per company, 3 skill gaps, 76 s wall time, resume deleted), banners on the old report/statement, CI actions to v7 (Node 24); 225 tests | User review; holdout grading; merge |
 | 2026-12-19 | Label holdout (`label-holdout`): frozen 50-pair blind holdout + pre-registered rule, holdout queue/labeler/UI selector, `eval_holdout.py` (refuses < 50), 7 tests (222 total); no judging run yet | User grades the 50 pairs, then run `eval_holdout.py` |
 | 2026-12-19 | Holdout check run: user graded 50 blind pairs; v1 QWK 0.406, v2 0.437 (+0.031, rule needs 0.05), ±1 0.840 both → KEEP v1, no label set v2 (`results/rubric_v2_holdout.json`) | Merge phase-6-polish |

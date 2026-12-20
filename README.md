@@ -179,7 +179,7 @@ p90 of 5 samples is close to the maximum. Earlier single runs on a shorter resum
 
 ### Engineering checks
 
-- 225 tests (`POSTGRES_HOST=localhost python -m pytest -q`), including mocked failure paths (Ollama down, all keys rate-limited, invalid key rotation, corrupt PDF, trace-write failure).
+- 259 tests (`POSTGRES_HOST=localhost python -m pytest -q`), including mocked failure paths (Ollama down, all keys rate-limited, invalid key rotation, corrupt PDF, trace-write failure).
 - GitHub Actions CI runs the tests on every push with a pgvector service and no secrets or model download. The retrieval regression gate `backend/scripts/eval_gate.py` runs **locally** (it needs the snapshot and the embedding model);
   its first run on the unchanged pipeline passed (nDCG@10 0.663 vs 0.663, max company share 0.202 vs 0.202), which only shows the plumbing works.
 - Corpus drift check after a limited re-ingestion (2026-12-19): 1 of 7,275 snapshot postings gone, company JSD 0.0255, so no new snapshot was recommended by the pre-registered rule
@@ -192,7 +192,7 @@ p90 of 5 samples is close to the maximum. Earlier single runs on a shorter resum
 - **Contact details are never embedded** and are kept in a separate column. The PDF itself is not stored. `DELETE /api/resume/{id}` removes the parsed resume, its traces and its feedback (cascade).
 - **Not stored or logged:** prompts and responses (`llm_calls` keeps task, provider, status, latency, token counts only), resume text in traces (`resume_traces` and `request_traces` hold counts, names and timings), feedback notes in logs.
   Resume tasks are never cached.
-- **Cloud is opt-in per upload and off by default.** `LLM_ALLOW_CLOUD_RESUME_DATA` stays `false`; resume tasks route to Ollama only (the PII guard skips cloud providers). If the user ticks "Use cloud model (faster)" for one upload, only the skill-gap
+- **Cloud is opt-in per upload and off by default.** `LLM_ALLOW_CLOUD_RESUME_DATA` stays `false`; resume tasks route to Ollama only (the PII guard skips cloud providers). If the user ticks "Use cloud model for the skill gap (faster)" for one upload, only the skill-gap
   prompt goes to Gemini: the redacted skills list and summary of the parsed profile plus the first 300 characters of three job postings. Profile extraction stays local even then.
 - **Prompt-injection defences:** lines that look like instructions to the model are dropped before the LLM and counted; resume and job text are delimited as data; output must match a JSON schema; skills must be found in the source text (grounding),
   and cited quotes are verified against it. This is measured, not perfect: see the injection column above (v1 0 of 8 successes on both providers; v2 failed 1 of 8 on Ollama and 3 of 8 on Gemini; Gemini profile extraction failed 1 of 4).
@@ -220,7 +220,7 @@ p90 of 5 samples is close to the maximum. Earlier single runs on a shorter resum
 backend/app/        FastAPI (routes: search, resume, feedback, ops, evaluation), request-trace middleware
 backend/scripts/    eval runners, eval_gate.py, drift check, latency measurement
 services/           shared package: db, embeddings, ingestion, kafka, llm, resume, retrieval, evals, observability, feedback
-frontend/           Streamlit UI (tabs: Resume Intelligence, System Analytics, Label audit, Ops, Feedback review, Label review)
+frontend/           Streamlit UI (tabs: Find jobs, Evaluation, Ops, Feedback review, Label audit, Label review)
 migrations/         numbered SQL migrations, applied at backend start
 scripts/            demo_smoke.sh, make_demo_resume.py, reingest.sh, smoke/
 tests/              pytest (unit + Postgres integration)
@@ -235,6 +235,7 @@ POSTGRES_HOST=localhost python -m pytest -q
 
 | Doc | Purpose |
 |---|---|
+| [`PROJECT_DOCUMENTATION.md`](PROJECT_DOCUMENTATION.md) | **Single end-to-end reference**: history, how every part works, all results, decisions, how to run from a fresh clone |
 | [`docs/architecture.md`](docs/architecture.md) | Components, request flow, data model, LLM routing |
 | [`docs/demo.md`](docs/demo.md) | 5-7 minute reviewer walkthrough |
 | [`update.md`](update.md) | Plan, decisions and the full progress log (source of the measurements) |

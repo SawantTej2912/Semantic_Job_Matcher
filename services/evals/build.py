@@ -109,7 +109,8 @@ def main():
                             help='grading rubric in the judge prompt (default v1; v2 = stricter grade 3, not for eval set v1)')
     args = ap.parse_args()
     if args.cmd == 'export':
-        print(f"exported {store.export_queries(args.eval_set)} queries, {store.export_labels(args.eval_set)} labels")
+        print(f"exported {store.export_queries(args.eval_set)} queries, {store.export_labels(args.eval_set)} labels, "
+              f"{store.export_human_labels(args.eval_set)} human labels")
     elif args.cmd == 'import':
         print("imported queries/labels:", store.import_jsonl(args.eval_set))
     else:

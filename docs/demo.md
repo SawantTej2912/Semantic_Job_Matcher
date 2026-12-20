@@ -16,9 +16,9 @@ curl -s localhost:8000/health       # expect {"status":"ok","db":true,"llm_skill
 The corpus must be loaded (the producer/embedder fill it on first start, or run `python -m services.ingestion.pipeline --direct` and `python -m services.embeddings.embed_jobs`).
 `curl -s localhost:8000/api/search/stats` shows the searchable posting count and embedding coverage. Open the Streamlit app (http://localhost:8501, or your remapped port).
 
-## 1. Upload and match (tab "Resume Intelligence")
+## 1. Upload and match (tab "Find jobs")
 
-1. Choose `docs/demo/sample_resume.pdf`. Leave **"Use cloud model (faster)"** unchecked, and click "Analyze Resume & Find Matches".
+1. Choose `docs/demo/sample_resume.pdf`. Leave **"Use cloud model for the skill gap (faster)"** unchecked, and click "Find matching jobs".
 2. Wait for the status box to finish (local mode: the profile extraction and the skill gap are two Ollama calls).
 3. Expect: a profile (skills, experience entries), a list of match cards with title, company, location, seniority, similarity and a link to the posting.
 
@@ -28,7 +28,7 @@ Raise the match count in the sidebar to 10 if needed.
 ## 2. Skill gap, local vs cloud
 
 - The top 3 matches carry a skill gap: matching and missing skills. Missing skills must appear in the job text and matching skills in the resume text (grounding).
-- Re-upload the same file with **"Use cloud model (faster)"** ticked and read the notice shown under the checkbox: only the skill-gap prompt goes to Gemini, redacted, for this upload only.
+- Re-upload the same file with **"Use cloud model for the skill gap (faster)"** ticked and read the notice shown under the checkbox: only the skill-gap prompt goes to Gemini, redacted, for this upload only.
   Expect the skill-gap part to take a couple of seconds instead of tens of seconds, and the profile step to stay local. (Requires `GEMINI_API_KEYS`; without keys the call falls back to Ollama.)
 - Profile extraction deliberately has no cloud option: Gemini failed the injection criterion in the profile eval (`docs/guides/evaluation.md`, "Cloud profile eval (round 2)").
 
