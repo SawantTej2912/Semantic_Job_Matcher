@@ -12,10 +12,11 @@ sys.path.insert(0, os.path.dirname(__file__))
 
 from components.ui_components import (
     render_job_card,
+    render_feedback_controls,
     render_profile_summary,
     render_parsing_details,
     render_system_health,
-    render_circular_progress
+    FEEDBACK_REASONS,
 )
 from utils.styles import CUSTOM_CSS
 from utils.api_client import BackendAPI
@@ -42,146 +43,112 @@ api = BackendAPI()
 
 
 def render_header():
-    """Render the main header with branding."""
-    st.markdown("""
-        <div style="text-align: center; padding: 20px 0;">
-            <h1 style="font-size: 3.5rem; margin-bottom: 10px; color: #ffffff;">
-                🎯 Resume Intelligence System
-            </h1>
-            <p style="color: #a78bfa; font-size: 1.2rem; font-weight: 500;">
-                AI-Powered Job Matching & Career Intelligence
-            </p>
-            <p style="color: #9ca3af; font-size: 0.95rem;">
-                Local embeddings + local LLM (Ollama) for resume analysis
-            </p>
-        </div>
-    """, unsafe_allow_html=True)
+    """Main header with branding."""
+    st.markdown(
+        '<div class="app-header">'
+        '<h1>🎯 Resume Intelligence</h1>'
+        '<p class="app-tagline">Match your resume to real job postings and see the skill gap for each one</p>'
+        '<p class="app-sub">Runs locally: bge embeddings + Ollama. Cloud (Gemini) only if you opt in for an upload.</p>'
+        '</div>', unsafe_allow_html=True)
 
 
 def render_sidebar():
-    """Render the sidebar with branding and controls."""
-    # Logo Placeholder
-    st.sidebar.markdown("""
-        <div style="text-align: center; padding: 20px 0;">
-            <div style="width: 100px; height: 100px; margin: 0 auto; 
-                        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-                        border-radius: 20px; display: flex; align-items: center; 
-                        justify-content: center; font-size: 3rem; box-shadow: 0 8px 20px rgba(102, 126, 234, 0.4);">
-                🎯
-            </div>
-            <h2 style="color: #ffffff; margin-top: 15px; font-size: 1.5rem;">
-                Resume AI
-            </h2>
-            <p style="color: #a78bfa; font-size: 0.85rem;">
-                v2.0 - Multi-Key Edition
-            </p>
-        </div>
-    """, unsafe_allow_html=True)
-    
-    st.sidebar.markdown("---")
-    
-    # Settings
-    st.sidebar.markdown("### ⚙️ Settings")
-    
-    num_matches = st.sidebar.slider(
-        "Number of Matches",
-        min_value=1,
-        max_value=10,
-        value=5,
-        help="Maximum number of job matches to return"
-    )
-    
+    """Sidebar: branding, search settings, system status."""
+    st.sidebar.markdown(
+        '<div class="brand"><div class="brand-logo">🎯</div><div class="brand-name">Resume Intelligence</div>'
+        '<div class="brand-sub">Semantic job matcher</div></div>', unsafe_allow_html=True)
+    st.sidebar.markdown("### Search settings")
+    num_matches = st.sidebar.slider("Number of matches", min_value=1, max_value=10, value=5,
+                                    help="How many job matches to show")
     min_similarity = st.sidebar.slider(
-        "Minimum Similarity",
-        min_value=0.0,
-        max_value=1.0,
-        value=0.3,
-        step=0.05,
-        help="Minimum similarity threshold (0-1)"
-    )
-    
+        "Minimum similarity", min_value=0.0, max_value=1.0, value=0.3, step=0.05,
+        help="Hide postings whose cosine similarity to your resume is below this value")
     include_skill_gap = st.sidebar.checkbox(
-        "Include Skill Gap Analysis",
-        value=True,
-        help="Analyze skill gaps for top matches"
-    )
-    
-    # System Health
-    render_system_health(api_keys_count=3)
-    
-    # About
+        "Skill gap for the top matches", value=True,
+        help="Compare your skills with the top 3 postings (adds ~1 min with the local model)")
     st.sidebar.markdown("---")
-    st.sidebar.markdown("### ℹ️ About")
-    st.sidebar.info("""
-        This system uses advanced AI to:
-        - Extract professional profiles from resumes
-        - Match you with relevant job opportunities
-        - Analyze skill gaps and provide recommendations
-        
-        **Features:**
-        - Multi-key rotation (3x capacity)
-        - Real-time skill gap analysis
-        - 768-dim semantic embeddings
-        - Glassmorphism UI design
-    """)
-    
+    render_system_health(api.get_health())
+    st.sidebar.markdown("---")
+    st.sidebar.caption("Your resume is parsed locally. Contact details are removed before any LLM call, and you "
+                       "can delete the stored copy from the results page.")
     return num_matches, min_similarity, include_skill_gap
 
 
+def _f(v, digits=3):
+    return "-" if v is None else f"{v:.{digits}f}"
+
+
+EXPERIMENT_NAMES = {
+    "diversity_cap": "Per-company cap (2 per company)",
+    "hybrid_rrf": "Hybrid dense + keyword (RRF)",
+    "rerank_ce": "Cross-encoder reranker",
+    "sections_max": "Section-wise query (max)",
+    "sections_top2": "Section-wise query (top-2)",
+    "sections_weighted": "Section-wise query (weighted)",
+    "seniority_adjust": "Seniority adjustment",
+}
+
+
 def render_system_analytics_tab():
-    """Display latest offline retrieval evaluation metrics."""
-    st.markdown("## System Analytics")
-    st.markdown(
-        "Synthetic-resume retrieval evaluation: **Hit Rate@1**, **Precision@3**, and **Recall@5** "
-        "(ground truth = randomly sampled source job; synthetic ideal resume generated via the eval_generate LLM route)."
-    )
-    if st.button("Refresh metrics", key="refresh_eval_metrics"):
-        st.rerun()
-
-    data = api.get_evaluation_latest()
+    """Committed offline eval results (eval_v1). Read-only; numbers come from backend/data/eval/v1/results."""
+    st.markdown("## Evaluation")
+    st.caption("Offline evaluation on the frozen eval_v1 snapshot: 60 synthetic resumes, relevance graded 0-3 by an LLM judge "
+               "and audited by a human. Scores are for comparing systems on the same labels, not absolute quality.")
+    data = api.get_evaluation_summary()
     if not data:
-        st.info(
-            "No evaluation file is available yet. Run the evaluation script from the "
-            "repo (with Postgres running), then refresh this page."
-        )
-        st.code(
-            "docker compose exec backend python scripts/evaluate_retrieval.py",
-            language="bash",
-        )
+        st.error("Could not load evaluation results from the backend.")
         return
+    exps = data.get("experiments") or []
+    product = next((e for e in exps if e["in_product"]), None)
+    if product:
+        m = product["metrics"]
+        st.markdown("### What the app runs: dense search + per-company cap")
+        c = st.columns(4)
+        c[0].metric("nDCG@10", _f(m.get("ndcg@10", {}).get("system")))
+        c[1].metric("Precision@10", _f(m.get("precision@10", {}).get("system")))
+        c[2].metric("MRR@10", _f(m.get("mrr@10", {}).get("system")))
+        share = m.get("max_company_share@10", {})
+        c[3].metric("Top company share @10", _f(share.get("system")),
+                    delta=None if share.get("delta") is None else f"{share['delta']:+.3f} vs no cap", delta_color="inverse")
+        st.caption(f"{product['n_queries']} fully judged queries; paired bootstrap, 1000 resamples. Source: {product['file']}")
+    st.markdown("### Retrieval experiments")
+    rows = []
+    for e in exps:
+        n = e["metrics"].get("ndcg@10", {})
+        ci = n.get("delta_ci95") or [None, None]
+        rows.append({
+            "Experiment": EXPERIMENT_NAMES.get(e["system"], e["system"]), "Compared with": e["baseline"],
+            "nDCG@10": _f(n.get("system")), "Δ nDCG@10": "-" if n.get("delta") is None else f"{n['delta']:+.3f}",
+            "95% CI of Δ": "-" if ci[0] is None else f"[{ci[0]:+.3f}, {ci[1]:+.3f}]",
+            "In the app": "✅ yes" if e["in_product"] else "no",
+        })
+    _table(rows)
+    gen = data.get("generation") or []
+    if gen:
+        st.markdown("### Skill-gap generation (20 synthetic resumes x 3 jobs, 8 injection cases)")
+        _table([{
+            "System (prompt@model)": g["system"], "Schema valid": _f(g["schema_valid_rate"], 2),
+            "Hallucinated skills (raw)": _f(g["hallucinated_skill_rate_raw"]),
+            "Citation validity": _f(g["raw_citation_validity"]),
+            "Injections followed": "-" if g["injection_n"] is None else f"{g['injection_success']}/{g['injection_n']}",
+            "Median latency": "-" if g["latency_ms_median"] is None else f"{g['latency_ms_median'] / 1000:.1f} s",
+        } for g in gen])
+        st.caption("The app uses prompt v1: on Ollama by default, on Gemini when you tick the cloud box for an upload.")
+    h = data.get("rubric_holdout") or {}
+    comp = h.get("comparison") or {}
+    if comp:
+        st.markdown("### Label quality (LLM judge vs human, 50-pair blind holdout)")
+        _table([{"Rubric": k, "QWK": _f(v.get("weighted_kappa_quadratic")), "Exact": _f(v.get("exact")),
+                       "Within ±1": _f(v.get("within_1"))} for k, v in comp.items() if k in ("v1", "v2")])
+        rule = comp.get("adopt_rule") or {}
+        if rule:
+            st.caption("Pre-registered rule: adopt the stricter rubric v2 only if QWK improves by at least 0.05. Outcome: "
+                       + ("adopt v2" if rule.get("adopt_v2") else "keep v1") + ".")
 
-    m = data.get("metrics") or {}
-    col1, col2, col3 = st.columns(3)
-    with col1:
-        st.metric("Hit Rate@1", f"{m.get('hit_rate_at_1', 0):.4f}")
-    with col2:
-        st.metric("Precision@3", f"{m.get('precision_at_3', 0):.4f}")
-    with col3:
-        st.metric("Recall@5", f"{m.get('recall_at_5', 0):.4f}")
 
-    st.caption(
-        f"Generated: {data.get('generated_at', '—')} · "
-        f"Queries: {data.get('num_queries', '—')} · "
-        f"Corpus: {data.get('corpus_size', '—')} jobs"
-    )
-
-    rows = data.get("per_query") or []
-    if rows:
-        st.markdown("### Per-query summary")
-        table_data = []
-        for r in rows:
-            table_data.append(
-                {
-                    "Source job ID": r.get("source_job_id", ""),
-                    "Position": r.get("position", ""),
-                    "Company": r.get("company", ""),
-                    "Rank": r.get("rank", ""),
-                    "H@1": f"{r.get('hit_rate_at_1', 0):.4f}",
-                    "P@3": f"{r.get('precision_at_3', 0):.4f}",
-                    "R@5": f"{r.get('recall_at_5', 0):.4f}",
-                }
-            )
-        st.dataframe(table_data, use_container_width=True, hide_index=True)
+def _table(rows):
+    """Dataframe tall enough to show every row (no inner scrollbar)."""
+    st.dataframe(rows, use_container_width=True, hide_index=True, height=38 + 35 * max(len(rows), 1))
 
 
 def _ms(v):
@@ -220,12 +187,12 @@ def render_ops_tab():
     if not endpoints:
         st.info("No traced requests in this window yet.")
     else:
-        st.dataframe([{
+        _table([{
             "Endpoint": e["endpoint"], "Mode": e["mode"], "Requests": e["requests"], "Errors": e["errors"],
             "Error rate": _pct(e["error_rate"]), "p50 ms": _ms(e["total_p50_ms"]), "p90 ms": _ms(e["total_p90_ms"]),
             "Budget ms": _ms(e["total_budget_ms"]),
             "Budget": "over" if e["total_over_budget"] else ("ok" if e["total_over_budget"] is False else "-"),
-        } for e in endpoints], use_container_width=True, hide_index=True)
+        } for e in endpoints])
         st.markdown("### Stages")
         rows = []
         for e in endpoints:
@@ -235,25 +202,27 @@ def render_ops_tab():
                     "p50 ms": _ms(s["p50_ms"]), "p90 ms": _ms(s["p90_ms"]), "Budget ms": _ms(s["budget_ms"]),
                     "Budget": "over" if s["over_budget"] else ("ok" if s["over_budget"] is False else "-"),
                 })
-        st.dataframe(rows, use_container_width=True, hide_index=True)
+        _table(rows)
+        st.caption("Percentiles include cold-start requests (first call after the model loads), so a stage can read "
+                   "'over' right after a restart; budgets were set from warm runs.")
     kinds = data.get("request_error_kinds") or {}
     if kinds:
         st.write("Request error kinds: " + ", ".join(f"{k}: {n}" for k, n in sorted(kinds.items())))
 
     st.markdown("### LLM calls")
-    llm = data.get("llm") or []
+    llm = sorted(data.get("llm") or [], key=lambda r: (r["task"].startswith("eval_"), r["task"], r["provider"]))
     if not llm:
         st.info("No LLM calls in this window yet.")
     else:
-        st.dataframe([{
-            "Task": r["task"], "Provider": r["provider"], "Calls": r["calls"], "Errors": r["errors"],
+        _table([{
+            "Task": r["task"] + (" (eval only)" if r["task"].startswith("eval_") else ""), "Provider": r["provider"], "Calls": r["calls"], "Errors": r["errors"],
             "Error kinds": ", ".join(f"{k}: {n}" for k, n in sorted(r["error_kinds"].items())) or "-",
             "p50 ms": _ms(r["p50_ms"]), "p90 ms": _ms(r["p90_ms"]),
             "Prompt tok": r["prompt_tokens"], "Completion tok": r["completion_tokens"],
             "Cache hit rate": _pct(r["cache_hit_rate"]), "Skipped (pii_guard)": r["skipped_pii_guard"],
             "Skipped (other)": r["skipped_other"],
             "Est. cost": "n/a (no price set)" if r["est_cost_usd"] is None else f"${r['est_cost_usd']:,.4f}",
-        } for r in llm], use_container_width=True, hide_index=True)
+        } for r in llm])
 
 
 RUBRIC_V2_TEXT = (
@@ -301,13 +270,15 @@ def render_label_audit_tab(queue: str = "sample"):
                  f"({p['workplace_preference']})")
         st.write("Skills: " + ", ".join(p["skills"]))
         with st.expander("Full resume"):
-            st.text(pair["resume_text"])
+            with st.container(height=420):
+                st.text(pair["resume_text"])
     with col_b:
         st.markdown("### Job")
         st.write(f"**{job['title']}** at {job['company']}")
         st.write(f"Seniority: {job.get('seniority') or 'unknown'} | Workplace: {job.get('workplace_type') or 'unknown'} | "
                  f"Locations: {', '.join(job.get('locations') or []) or 'unspecified'}")
-        st.write(job["description"])
+        with st.container(height=480):
+            st.write(job["description"])
     with st.form(key=f"audit_{queue}_{pair['query_id']}_{pair['job_uid']}"):
         grade = st.radio("Your grade", [0, 1, 2, 3], horizontal=True, index=None,
                          key=f"grade_{queue}_{pair['query_id']}_{pair['job_uid']}")
@@ -326,41 +297,34 @@ def render_match_results(result):
     matches = result.get('matches', [])
     processing_time = result.get('processing_time_ms', 0)
     
-    # Show processing time
-    st.info(f"⚡ Processing completed in {processing_time / 1000:.2f} seconds")
-    
-    # Profile Summary
-    render_profile_summary(profile)
-    render_parsing_details(result)
-    
-    # Job Matches
-    if matches:
-        st.markdown(f"## 🎯 Top {len(matches)} Job Matches")
-        st.markdown(f"Found **{len(matches)}** matching opportunities based on your profile")
-        
-        # Show average similarity
-        avg_similarity = sum(m.get('similarity', 0) for m in matches) / len(matches)
-        
-        col1, col2, col3 = st.columns(3)
-        
-        with col1:
-            st.metric("Total Matches", len(matches))
-        
-        with col2:
-            st.metric("Average Match", f"{int(avg_similarity * 100)}%")
-        
-        with col3:
-            best_match = max(matches, key=lambda x: x.get('similarity', 0))
-            st.metric("Best Match", f"{int(best_match.get('similarity', 0) * 100)}%")
-        
-        # Render each job card with its feedback control
-        resume_id, request_id = result.get('resume_id'), result.get('request_id')
-        for idx, job in enumerate(matches):
-            render_job_card(job, idx)
-            if resume_id:
-                render_feedback_controls(api, job, resume_id, request_id)
-    else:
-        st.warning("No matching jobs found. Try lowering the minimum similarity threshold.")
+    st.caption(f"Processed in {processing_time / 1000:.1f} s")
+    left, right = st.columns([2, 3], gap="large")
+    with left:
+        render_profile_summary(profile)
+        render_parsing_details(result)
+        if result.get('resume_id'):
+            if st.button("🗑️ Delete my resume from this app", key=f"del_{result['resume_id']}",
+                         help="Removes the stored text, parsed profile, traces and your feedback for this resume"):
+                if api.delete_resume(result['resume_id']):
+                    st.session_state.pop('match_result', None)
+                    st.session_state['resume_deleted'] = True
+                    st.rerun()
+                else:
+                    st.error("Could not delete the resume.")
+    with right:
+        if matches:
+            companies = len({m.get('company') for m in matches})
+            st.markdown(f"## 🎯 Top {len(matches)} matches")
+            st.caption(f"From {companies} {'company' if companies == 1 else 'companies'} (at most 2 per company). "
+                       "Similarity is the cosine similarity between your resume and the posting.")
+            resume_id, request_id = result.get('resume_id'), result.get('request_id')
+            for idx, job in enumerate(matches):
+                slot = render_job_card(job, idx)
+                if resume_id:
+                    with slot:
+                        render_feedback_controls(api, job, resume_id, request_id)
+        else:
+            st.warning("No matching jobs found. Try lowering the minimum similarity in the sidebar.")
 
 
 def render_feedback_tab():
@@ -441,42 +405,36 @@ def main():
         """)
         return
     
-    tab_resume, tab_analytics, tab_audit, tab_ops, tab_feedback, tab_review = st.tabs(
-        ["Resume Intelligence", "System Analytics", "Label audit", "Ops", "Feedback review", "Label review"])
+    tab_resume, tab_analytics, tab_ops, tab_feedback, tab_audit, tab_review = st.tabs(
+        ["🔎 Find jobs", "📊 Evaluation", "⚙️ Ops", "💬 Feedback review", "🏷️ Label audit", "🏷️ Label review"])
 
     with tab_resume:
         # Main content area - Upload section
-        st.markdown("## 📄 Upload Your Resume")
-        st.markdown("Upload your resume in PDF format to get AI-powered job recommendations and skill gap analysis.")
-        
-        uploaded_file = st.file_uploader(
-            "Choose a PDF file",
-            type=["pdf"],
-            help="Upload your resume in PDF format (max 10MB)"
-        )
-        
+        st.markdown("## 📄 Upload your resume")
+        uploaded_file = st.file_uploader("PDF, up to 10 MB", type=["pdf"], key="resume_upload",
+                                         help="Only the first 3 pages are read")
+
+        # A new file clears the previous result (and the cloud opt-in is never carried over)
+        file_sig = None if uploaded_file is None else (uploaded_file.name, uploaded_file.size)
+        if st.session_state.get('match_file') != file_sig:
+            st.session_state.pop('match_result', None)
+            st.session_state['match_file'] = file_sig
+
         if uploaded_file is not None:
-            # Display file info
-            file_size = len(uploaded_file.getvalue()) / 1024  # KB
-            st.success(f"✅ File uploaded: **{uploaded_file.name}** ({file_size:.1f} KB)")
-            
             # Per-upload opt-in: unchecked by default, never remembered between uploads
-            use_cloud = st.checkbox("Use cloud model (faster)", value=False, key="use_cloud_upload")
+            use_cloud = st.checkbox("Use cloud model for the skill gap (faster)", value=False,
+                                    key=f"use_cloud_{file_sig}")
             st.caption(CLOUD_NOTICE)
 
-            # Analyze button
-            if st.button("🚀 Analyze Resume & Find Matches", type="primary", use_container_width=True):
-                # Show loading state with status
-                with st.status("🤖 AI is analyzing your resume...", expanded=True) as status:
-                    st.write("📄 Extracting text from PDF...")
-                    st.write("🧠 Creating professional profile with the local LLM...")
-                    st.write("🎯 Generating 768-dimensional semantic embedding...")
-                    st.write("🔍 Searching for matching job opportunities...")
-                    
+            if st.button("🚀 Find matching jobs", type="primary", use_container_width=True):
+                eta = "about 1 minute" if (use_cloud or not include_skill_gap) else "1-2 minutes"
+                with st.status(f"Analyzing your resume, this takes {eta} on this machine...", expanded=True) as status:
+                    st.write("Reading the PDF, parsing sections and building your profile with the local LLM")
+                    st.write("Embedding the resume and searching the job index")
                     if include_skill_gap:
-                        st.write("📊 Analyzing skill gaps with the " + ("cloud (Gemini)" if use_cloud else "local") + " LLM...")
-                    
-                    # Make API call
+                        st.write("Comparing skills with the top matches ("
+                                 + ("Gemini, cloud" if use_cloud else "Ollama, local") + ")")
+
                     result = api.match_resume(
                         pdf_file=uploaded_file,
                         limit=num_matches,
@@ -486,9 +444,9 @@ def main():
                     )
                     
                     if result:
-                        status.update(label="✅ Analysis Complete!", state="complete", expanded=False)
+                        status.update(label="✅ Done", state="complete", expanded=False)
                     else:
-                        status.update(label="❌ Analysis Failed", state="error", expanded=False)
+                        status.update(label="❌ Analysis failed", state="error", expanded=True)
                         result = None
                 
                 # Display results (stored in session state so a feedback click does not lose them)
@@ -497,6 +455,8 @@ def main():
                 else:
                     st.session_state.pop('match_result', None)
 
+            if st.session_state.pop('resume_deleted', False):
+                st.success("Your resume and its feedback were deleted from the app.")
             if st.session_state.get('match_result'):
                 render_match_results(st.session_state['match_result'])
 

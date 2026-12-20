@@ -116,6 +116,29 @@ class BackendAPI:
         except Exception:
             return None
 
+    def get_health(self) -> Optional[Dict]:
+        """GET /health: {"status", "db", "llm_skill_gap_configured"} (booleans only)."""
+        try:
+            r = requests.get(f"{self.base_url}/health", timeout=5)
+            return r.json() if r.status_code in (200, 503) else None
+        except Exception:
+            return None
+
+    def get_evaluation_summary(self, eval_set: str = "v1") -> Optional[Dict]:
+        """Committed eval results (retrieval experiments + skill-gap generation eval)."""
+        try:
+            r = requests.get(f"{self.base_url}/api/evaluation/summary", params={"eval_set": eval_set}, timeout=15)
+            return r.json() if r.status_code == 200 else None
+        except Exception:
+            return None
+
+    def delete_resume(self, resume_id: str) -> bool:
+        """DELETE /api/resume/{id}: removes the stored resume, its traces and its feedback."""
+        try:
+            return requests.delete(f"{self.base_url}/api/resume/{resume_id}", timeout=30).status_code in (200, 204)
+        except Exception:
+            return False
+
     def get_evaluation_latest(self) -> Optional[Dict]:
         """
         Fetch latest retrieval evaluation metrics (from evaluate_retrieval.py output).

@@ -183,8 +183,10 @@ async def delete_resume(resume_id: UUID):
     return {"deleted": str(resume_id)}
 
 
+# The resume routes are plain `def`: parsing, embedding and LLM calls block for up to minutes, and an `async def`
+# route would run them on the event loop and stall every other request (health checks, search, the UI) meanwhile.
 @router.post("/match", response_model=ResumeMatchResponse)
-async def match_resume_to_jobs(
+def match_resume_to_jobs(
     file: UploadFile = File(..., description="Resume PDF file"),
     limit: int = 5,
     min_similarity: float = 0.3,
@@ -236,7 +238,7 @@ async def match_resume_to_jobs(
             )
         
         # Read PDF content
-        pdf_bytes = await file.read()
+        pdf_bytes = file.file.read()  # sync route: FastAPI runs it in a worker thread
         
         if len(pdf_bytes) == 0:
             raise HTTPException(
@@ -326,7 +328,7 @@ async def match_resume_to_jobs(
 
 
 @router.post("/analyze")
-async def analyze_resume(
+def analyze_resume(
     file: UploadFile = File(..., description="Resume PDF file"),
     use_cloud: bool = False
 ):
@@ -346,7 +348,7 @@ async def analyze_resume(
             )
         
         # Read PDF content
-        pdf_bytes = await file.read()
+        pdf_bytes = file.file.read()  # sync route: FastAPI runs it in a worker thread
         
         # Process resume
         try:
@@ -388,7 +390,7 @@ async def analyze_resume(
 
 
 @router.post("/skill-gap/{job_id}")
-async def get_skill_gap(
+def get_skill_gap(
     job_id: str,
     file: UploadFile = File(..., description="Resume PDF file"),
     use_cloud: bool = False
@@ -409,7 +411,7 @@ async def get_skill_gap(
             )
         
         # Process resume
-        pdf_bytes = await file.read()
+        pdf_bytes = file.file.read()  # sync route: FastAPI runs it in a worker thread
         try:
             resume_data = process_resume(pdf_bytes, use_cloud=use_cloud)
         except RateLimitExhaustedError as e:
