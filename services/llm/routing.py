@@ -13,6 +13,7 @@ TASKS: Dict[str, dict] = {
     # otherwise the task stays on `chain` (local) and the PII guard applies as before.
     # resume_profile has NO cloud_chain: gemini did not meet the pre-registered profile criterion (skill keep-rate
     # 0.9735 < ollama 0.9803, docs/guides/evaluation.md), so profile extraction stays local even for opted-in uploads.
+    # Round 2 and round 3 (with the model-addressed-line mitigation) both failed the injection criterion (round 3: 1/12), see the same doc.
     # Enabling it later is one line: "cloud_chain": ["gemini", "ollama"].
     "resume_profile": {"chain": ["ollama"], "json": True, "contains_resume_data": True},
     "skill_gap": {"chain": ["ollama"], "cloud_chain": ["gemini", "ollama"], "json": True, "contains_resume_data": True},

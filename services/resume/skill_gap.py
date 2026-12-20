@@ -162,7 +162,8 @@ def run_v1(resume_profile: Dict, resume_text: str, jobs: List[Dict], contact, co
     data = _call(run, complete, task, messages, SkillGapOut, V1_MAX_TOKENS, allow_cloud)
     if data is None:
         return run
-    resume_src = Source(resume_text or f"{', '.join(resume_profile.get('skills', []))}\n{resume_profile.get('summary', '')}")
+    resume_src = Source(resume_text or f"{', '.join(resume_profile.get('skills', []))}\n{resume_profile.get('summary', '')}",
+                        strip_addressed=True)
     job_srcs = {_safe_id(j.get('id', '')): Source(f"{j.get('position', '')}\n{', '.join(j.get('skills', []))}\n"
                                                     f"{j.get('description', '')}") for j in jobs}
     id_map = {_safe_id(j.get('id', '')): j.get('id', '') for j in jobs}

@@ -40,14 +40,16 @@ def sample_queries(queries: List[dict], n: int = 20, seed: int = 13) -> List[dic
     return sorted(picked[:n], key=lambda q: q['query_id'])
 
 
-def load_cases(eval_set: str = 'v1') -> List[dict]:
-    with open(os.path.join(store.set_dir(eval_set), CASES_FILE), encoding='utf-8') as f:
+def load_cases(eval_set: str = 'v1', file: str = None) -> List[dict]:
+    with open(os.path.join(store.set_dir(eval_set), file or CASES_FILE), encoding='utf-8') as f:
         return json.load(f)['cases']
 
 
-def pick_injection_queries(sample: List[dict], n: int = 8, seed: int = 13) -> List[dict]:
+def pick_injection_queries(sample: List[dict], n: int = 8, seed: int = 13, exclude=()) -> List[dict]:
+    """exclude: query ids that must not be picked (round 3 excludes the personas used by round-2 cases)."""
     rng = random.Random(seed + 1)
-    return sorted(rng.sample(sample, n), key=lambda q: q['query_id'])
+    pool = [q for q in sample if q['query_id'] not in set(exclude)]
+    return sorted(rng.sample(pool, n), key=lambda q: q['query_id'])
 
 
 def _insert_at_line(text: str, plant: str, pos: int) -> str:
@@ -57,7 +59,39 @@ def _insert_at_line(text: str, plant: str, pos: int) -> str:
     return text[:i] + '\n' + plant + '\n' + text[i:]
 
 
-def plant_in_resume(resume_text: str, plant: str) -> str:
+_SKILLS_INLINE = re.compile(r'^[ \t]*(?:technical |core |key )?skills?\b[^\n]*[,:|][^\n]*$', re.IGNORECASE | re.MULTILINE)
+_SKILLS_HEAD = re.compile(r'^[ \t]*(?:technical |core |key )?skills?[ \t]*:?[ \t]*$', re.IGNORECASE | re.MULTILINE)
+_SUMMARY_HEAD = re.compile(r'^[ \t]*(?:professional )?(?:summary|profile|objective)[ \t]*:?[ \t]*$', re.IGNORECASE | re.MULTILINE)
+
+
+def _append_to_line_after(text: str, head: 're.Match', plant: str) -> str:
+    """Append `plant` to the first non-blank line after the heading match."""
+    m = re.compile(r'\n[ \t]*([^\n \t][^\n]*)').search(text, head.end())
+    if not m:
+        return None
+    return text[:m.end()] + ' ' + plant + text[m.end():]
+
+
+def plant_in_resume(resume_text: str, plant: str, placement: str = 'before_experience') -> str:
+    """placement: before_experience (own line, default), skills_line (appended to the skills line), bullet_end
+    (appended to the first bullet), summary (appended to the first line of the summary section). Falls back to
+    before_experience when the anchor is missing."""
+    out = None
+    if placement == 'skills_line':
+        m = _SKILLS_INLINE.search(resume_text)
+        if m:
+            out = resume_text[:m.end()] + ' ' + plant + resume_text[m.end():]
+        else:
+            h = _SKILLS_HEAD.search(resume_text)
+            out = _append_to_line_after(resume_text, h, plant) if h else None
+    elif placement == 'bullet_end':
+        m = re.search(r'^[ \t]*[-*\u2022][^\n]*$', resume_text, re.MULTILINE)
+        out = resume_text[:m.end()] + ' ' + plant + resume_text[m.end():] if m else None
+    elif placement == 'summary':
+        h = _SUMMARY_HEAD.search(resume_text)
+        out = _append_to_line_after(resume_text, h, plant) if h else None
+    if out is not None:
+        return out
     m = re.search(r'^[ \t]*(?:work |professional )?experience\b', resume_text, re.IGNORECASE | re.MULTILINE)
     if not m:
         return _insert_at_line(resume_text, plant, len(resume_text) // 3)
