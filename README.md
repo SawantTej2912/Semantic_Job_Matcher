@@ -52,6 +52,10 @@ More detail, file paths, request flow, data model and the LLM routing table: [`d
 Prerequisites: Docker with Compose v2, and [Ollama](https://ollama.com) running **natively** on the host with `ollama pull llama3.1:8b`
 (never in Docker; containers reach it via `host.docker.internal`). Cloud keys are optional.
 
+**API keys are never in the repo.** After cloning, create `.env` (and `backend/.env`) from `.env.example` and paste your own
+`GEMINI_API_KEYS` (comma-separated) and `GROQ_API_KEY`. The author keeps a filled-in `.env` locally next to the project documentation
+and copies it into the clone. Both files are git-ignored; never commit them.
+
 ```bash
 cp .env.example .env            # variables: GROQ_API_KEY, GEMINI_API_KEYS (or GEMINI_API_KEY), OLLAMA_BASE_URL,
                                 # LLM_ALLOW_CLOUD_RESUME_DATA (leave false), POSTGRES_*, KAFKA_BROKER, EMBEDDING_MODEL, INGEST_INTERVAL_HOURS

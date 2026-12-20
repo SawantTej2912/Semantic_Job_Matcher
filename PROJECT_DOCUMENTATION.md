@@ -707,11 +707,15 @@ was considered and declined. End-to-end time was 94–262 s, partly from content
 
 ### 12.2 Steps
 
+**API keys are not in git.** The author's filled-in `.env` and `backend/.env` are kept locally in
+`~/Desktop/projs/Semantic_Job_Matcher_docs/` (next to this file). After cloning, copy them into the repo root and `backend/`
+(or create them from `.env.example` and paste the keys). Both are git-ignored; never commit them.
+
 ```bash
 git clone https://github.com/SawantTej2912/Semantic_Job_Matcher.git
 cd Semantic_Job_Matcher            # tip: keep it OUT of iCloud-synced ~/Desktop (see §17)
-cp .env.example .env               # fill GEMINI_API_KEYS / GROQ_API_KEY if wanted; keep LLM_ALLOW_CLOUD_RESUME_DATA=false
-# backend/.env: same variables for the backend container if you use it (see .env.example)
+cp ~/Desktop/projs/Semantic_Job_Matcher_docs/env/.env .env                  # or: cp .env.example .env and add keys
+cp ~/Desktop/projs/Semantic_Job_Matcher_docs/env/backend.env backend/.env   # keep LLM_ALLOW_CLOUD_RESUME_DATA=false
 
 set -a; . ./.env; set +a           # makes .env win over any stale exported shell variables
 docker compose up -d --build       # postgres, kafka, producer, consumer, embedder, backend, frontend (+ unused redis)
@@ -744,13 +748,15 @@ docker compose -f docker-compose.yml -f ~/ports-override.yml up -d --no-deps --f
 | `eval_v1` snapshot (the exact frozen corpus the labels refer to) | **no** | Restore from a local DB dump if one was kept (§12.4). A fresh `snapshot create` from a new corpus will differ, so the old labels would only partly apply |
 | Embedding model (~440 MB) | no | Downloaded automatically into the `model_cache` volume |
 
-### 12.4 Optional: restoring a DB dump
+### 12.4 Restoring the DB dump
 
-If a dump was made (custom format, contents excluding real resume data), restore it with:
+A dump was made on 2026-12-19 and kept locally as `~/Desktop/projs/Semantic_Job_Matcher_docs/semantic_job_matcher_db.dump`
+(129 MB, custom format, without the `resumes`, `resume_traces` and `match_feedback` rows; a test restore returned 12,171 jobs and embeddings,
+9,154 `eval_v1` jobs, 4,098 labels, 0 resumes). Restore it with:
 
 ```bash
 docker compose up -d postgres
-docker exec -i postgres sh -c 'pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --clean --if-exists --no-owner' < semantic_job_matcher_db.dump
+docker exec -i postgres sh -c 'pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --clean --if-exists --no-owner' < ~/Desktop/projs/Semantic_Job_Matcher_docs/semantic_job_matcher_db.dump
 ```
 
 That brings back the live corpus, its embeddings, the `eval_v1` snapshot, all labels and the trace history, so the
