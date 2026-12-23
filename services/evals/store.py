@@ -115,8 +115,22 @@ def export_labels(eval_set: str) -> int:
     return len(rows)
 
 
+def export_human_labels(eval_set: str) -> int:
+    """Human grades (audit, holdout, review) -> labels_human.jsonl, so a fresh clone keeps them.
+    Pairs are synthetic personas x public job postings; no real resume data is involved."""
+    path = os.path.join(set_dir(eval_set), 'labels_human.jsonl')
+    with connection() as conn, conn.cursor() as cur:
+        cur.execute("""SELECT query_id, job_uid, grade, labeler FROM eval_labels
+                       WHERE eval_set = %s AND label_source = 'human' ORDER BY labeler, query_id, job_uid""", (eval_set,))
+        rows = cur.fetchall()
+    with open(path, 'w', encoding='utf-8') as f:
+        for q, j, g, labeler in rows:
+            f.write(json.dumps({'query_id': q, 'job_uid': j, 'grade': g, 'labeler': labeler}) + '\n')
+    return len(rows)
+
+
 def import_jsonl(eval_set: str) -> Tuple[int, int]:
-    """Load committed queries.jsonl / labels_llm.jsonl into the DB (fresh clone)."""
+    """Load committed queries.jsonl / labels_llm.jsonl / labels_human.jsonl into the DB (fresh clone)."""
     nq = nl = 0
     qpath = os.path.join(set_dir(eval_set), 'queries.jsonl')
     if os.path.isfile(qpath):
@@ -133,4 +147,10 @@ def import_jsonl(eval_set: str) -> Tuple[int, int]:
                                                        'provider': r.get('judge_provider'), 'model': r.get('judge_model')})
         for q, labels in by_q.items():
             nl += add_labels(eval_set, q, labels)
+    hpath = os.path.join(set_dir(eval_set), 'labels_human.jsonl')
+    if os.path.isfile(hpath):
+        for line in open(hpath, encoding='utf-8'):
+            r = json.loads(line)
+            nl += add_labels(eval_set, r['query_id'], [{'job_uid': r['job_uid'], 'grade': r['grade']}],
+                             source='human', labeler=r['labeler'])
     return nq, nl
